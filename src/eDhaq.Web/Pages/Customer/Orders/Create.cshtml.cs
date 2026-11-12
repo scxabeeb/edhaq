@@ -1,5 +1,6 @@
 using eDhaq.Common.DTOs;
 using eDhaq.Data;
+using eDhaq.Web.Extensions;
 using eDhaq.Models.Enums;
 using eDhaq.Repositories.Interfaces;
 using eDhaq.Services.Interfaces;
@@ -97,10 +98,6 @@ public class CreateModel : PageModel
                 .ToList();
         }
 
-        ServiceOptions = await _db.LaundryServices
-            .Where(x => x.IsActive)
-            .OrderBy(x => x.SortOrder)
-            .Select(x => new SelectListItem($"{x.Name} ({x.PricePerPiece:C})", x.Id.ToString()))
-            .ToListAsync();
+        ServiceOptions = await _db.GetServiceOptionsAsync();
     }
 }

@@ -1,6 +1,7 @@
 using eDhaq.Common.Constants;
 using eDhaq.Common.DTOs;
 using eDhaq.Data;
+using eDhaq.Web.Extensions;
 using eDhaq.Models.Entities;
 using eDhaq.Models.Enums;
 using eDhaq.Services.Interfaces;
@@ -424,11 +425,7 @@ public class IndexModel : PageModel
                 x.Id.ToString()))
             .ToListAsync();
 
-        ServiceOptions = await _db.LaundryServices
-            .Where(x => x.IsActive)
-            .OrderBy(x => x.SortOrder)
-            .Select(x => new SelectListItem($"{x.Name} ({x.PricePerPiece:C})", x.Id.ToString()))
-            .ToListAsync();
+        ServiceOptions = await _db.GetServiceOptionsAsync();
 
         ProcessingStageOptions = ProcessingStages
             .Select(x => new SelectListItem(x.ToString(), x.ToString()))

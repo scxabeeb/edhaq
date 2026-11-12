@@ -1,4 +1,5 @@
 using ClosedXML.Excel;
+using eDhaq.Common.Helpers;
 using eDhaq.Data;
 using eDhaq.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +34,7 @@ public class ReportService : IReportService
                 {
                     foreach (var row in data)
                     {
-                        col.Item().Text($"{row.OrderNumber} | {row.CustomerName} | {row.Status} | {row.TotalAmount:C} | {row.CreatedAt:yyyy-MM-dd}");
+                        col.Item().Text($"{row.OrderNumber} | {row.CustomerName} | {row.Status} | {Money.Format(row.TotalAmount)} | {row.CreatedAt:yyyy-MM-dd}");
                     }
                 });
                 page.Footer().AlignCenter().Text($"Generated on {DateTime.UtcNow:u}");
