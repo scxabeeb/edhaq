@@ -73,8 +73,7 @@ public class FeedModel : PageModel
             })
             .ToListAsync();
 
-        string Manage(string orderNumber) => Url.Page("/Staff/Orders/Process", new { Search = orderNumber }) ?? "#";
-        var deliveryUrl = Url.Page("/Staff/Orders/Delivery") ?? "#";
+        string Manage(string orderNumber) => Url.Page("/Staff/Index", new { Search = orderNumber }) ?? "#";
 
         var events = bookings
             .Select(x => new FeedEvent($"booking-{x.Id}", "booking", "New booking",
@@ -85,11 +84,11 @@ public class FeedModel : PageModel
                 x.IsPickup ? "pickup" : "delivery",
                 x.IsPickup ? "Clothes picked up" : "Order delivered",
                 $"{x.OrderNumber} · by {x.FirstName} {x.LastName}",
-                x.IsPickup ? Manage(x.OrderNumber) : deliveryUrl,
+                Manage(x.OrderNumber),
                 StaffUi.UnixMs(x.CompletedAt))))
             .Concat(payments.Select(x => new FeedEvent($"collect-{x.Id}", "collect", "Payment collected",
                 $"{x.OrderNumber} · ${x.Amount:0.00} · {x.Method}",
-                deliveryUrl, StaffUi.UnixMs(x.PaidAt))))
+                Manage(x.OrderNumber), StaffUi.UnixMs(x.PaidAt))))
             .OrderByDescending(x => x.At)
             .Take(60)
             .ToList();
@@ -97,8 +96,8 @@ public class FeedModel : PageModel
         var active = await _db.DriverAssignments
             .Where(x => (x.Status == DriverJobAction.Pending || x.Status == DriverJobAction.Accepted)
                         && x.Order.Status != OrderStatus.Cancelled)
-            .GroupBy(x => x.IsPickup)
-            .Select(g => new { IsPickup = g.Key, Count = g.Count() })
+            .GroupBy(x => new { x.IsPickup, x.Status })
+            .Select(g => new { g.Key.IsPickup, g.Key.Status, Count = g.Count() })
             .ToListAsync();
 
         var processing = new[]
@@ -112,9 +111,10 @@ public class FeedModel : PageModel
             events,
             counts = new
             {
-                booking = await _db.Orders.CountAsync(x => x.Status == OrderStatus.OrderPlaced),
-                pickup = active.FirstOrDefault(x => x.IsPickup)?.Count ?? 0,
-                delivery = active.FirstOrDefault(x => !x.IsPickup)?.Count ?? 0,
+                booking = await _db.Orders.CountAsync(x => x.Status == OrderStatus.OrderPlaced || x.Status == OrderStatus.PickupScheduled),
+                pickup = active.Where(x => x.IsPickup).Sum(x => x.Count),
+                delivery = active.Where(x => !x.IsPickup).Sum(x => x.Count),
+                accepted = active.Where(x => x.Status == DriverJobAction.Accepted).Sum(x => x.Count),
                 processing = await _db.Orders.CountAsync(x => processing.Contains(x.Status))
             }
         });

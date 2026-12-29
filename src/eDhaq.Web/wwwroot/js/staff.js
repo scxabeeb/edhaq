@@ -139,7 +139,7 @@
     function live() { return document.querySelector('[data-live]'); }
     function busy(root) {
         return root.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)
-            || root.querySelector('.collapse.show, .collapsing, .order-select:checked, [data-dirty]');
+            || root.querySelector('.collapse.show, .collapsing, .dropdown-menu.show, .order-select:checked, [data-dirty]');
     }
     document.addEventListener('input', function (e) {
         var root = live();

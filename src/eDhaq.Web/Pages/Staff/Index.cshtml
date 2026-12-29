@@ -1,77 +1,312 @@
 @page
 @model eDhaq.Web.Pages.Staff.IndexModel
+@using eDhaq.Models.Entities
 @using eDhaq.Models.Enums
+@using M = eDhaq.Web.Pages.Staff.IndexModel
 @{
-    ViewData["Title"] = "Laundry Dashboard";
-    var laundry = Model.WorkflowStages.Where(x => x.Key != OrderStatus.ReadyForDelivery);
-    var received = Model.WorkflowStages.GetValueOrDefault(OrderStatus.LaundryReceived);
+    ViewData["Title"] = "Laundry Orders";
+
+    var guide = Model.Step switch
+    {
+        M.Pickup => "The driver collects the clothes. When they reach the laundry, press Receive.",
+        M.Laundry => "Move each order to its next stage until it is ready.",
+        M.Ready => "The clothes are clean. Choose a driver to deliver them.",
+        M.Delivery => "The driver delivers the order and collects the money in the app.",
+        M.Completed => "Orders that have been delivered.",
+        _ => "Choose a driver to collect the clothes from the customer."
+    };
+    var empty = Model.Step switch
+    {
+        M.Pickup => "No pickups in progress.",
+        M.Laundry => "No orders in the laundry.",
+        M.Ready => "No orders are waiting for a delivery driver.",
+        M.Delivery => "No deliveries in progress.",
+        M.Completed => "No completed orders yet.",
+        _ => "No new bookings. Everything has been handled."
+    };
+    var isLaundry = !Model.IsSearch && Model.Step == M.Laundry;
+    var showDriver = Model.IsSearch || Model.Step is M.Pickup or M.Delivery or M.Completed;
+    var showPayment = Model.IsSearch || Model.Step is M.Ready or M.Delivery or M.Completed;
+}
+
+@functions {
+    private static string DriverName(DriverAssignment? job)
+        => job?.Driver?.User is null ? "Not assigned" : $"{job.Driver.User.FirstName} {job.Driver.User.LastName}".Trim();
+
+    private static string Place(Address? a)
+        => a is null ? "" : string.Join(", ", new[] { a.Street, a.District }.Where(x => !string.IsNullOrWhiteSpace(x)));
+}
+
+@{
+    void State(int orderId)
+    {
+        <input type="hidden" name="OrderId" value="@orderId" />
+        <input type="hidden" name="Step" value="@Model.Step" />
+        <input type="hidden" name="Show" value="@Model.Show" />
+        <input type="hidden" name="Search" value="@Model.Search" />
+    }
+
+    async Task AssignForm(Order order, string label, int? current)
+    {
+        <form method="post" asp-page-handler="AssignDriver" class="staff-assign">
+            @{ State(order.Id); }
+            <select name="DriverId" class="form-select form-select-sm" required aria-label="@label for @order.OrderNumber">
+                <option value="">@label</option>
+                @foreach (var driver in Model.DriverOptions)
+                {
+                    <option value="@driver.Value" selected="@(current?.ToString() == driver.Value)">@driver.Text</option>
+                }
+            </select>
+            <button class="btn btn-sm btn-edhaq" type="submit">Assign</button>
+        </form>
+    }
 }
 
 <div class="staff-page" data-live>
-    <div class="staff-flow">
-        <section class="staff-flow-card is-new @(Model.NewBookings > 0 ? "is-alert" : null)">
-            <h2><i class="bi bi-bag-plus"></i> New</h2>
-            <a class="staff-flow-total" asp-page="/Staff/Orders/Placed" asp-route-StatusFilter="@OrderStatus.OrderPlaced"><strong>@Model.NewBookings</strong> to handle</a>
-            <div class="staff-flow-row"><span>Orders today</span><b>@Model.IncomingOrders</b></div>
-        </section>
+    <nav class="staff-steps" aria-label="Order steps">
+        @for (var i = 0; i < Model.Steps.Count; i++)
+        {
+            var s = Model.Steps[i];
+            var active = !Model.IsSearch && s.Key == Model.Step;
+            <a class="staff-step @(active ? "is-active" : null) @(s.Key == M.New && s.Count > 0 ? "has-new" : null)"
+               asp-page="/Staff/Index" asp-route-Step="@s.Key" asp-route-Show="" asp-route-Search="" aria-current="@(active ? "step" : null)">
+                <span class="staff-step-top"><span class="staff-step-no">@(i + 1)</span><span class="staff-step-name">@s.Name</span><strong>@s.Count</strong></span>
+                <span class="staff-step-note">@s.Note</span>
+            </a>
+        }
+    </nav>
 
-        <section class="staff-flow-card is-pickup">
-            <h2><i class="bi bi-truck"></i> Pickups</h2>
-            <a class="staff-flow-row" asp-page="/Staff/Orders/Pickup"><span>Pending</span><b>@Model.PickupsPending</b></a>
-            <a class="staff-flow-row" asp-page="/Staff/Orders/Process" asp-route-StatusFilter="@OrderStatus.ClothesPickedUp"><span>Collected</span><b>@Model.AwaitingIntake</b></a>
-            <a class="staff-flow-row" asp-page="/Staff/Orders/Process" asp-route-StatusFilter="@OrderStatus.LaundryReceived"><span>Received</span><b>@received</b></a>
-        </section>
-
-        <section class="staff-flow-card is-laundry">
-            <h2><i class="bi bi-basket2"></i> Laundry <small>@Model.InProcessing in process</small></h2>
-            <div class="staff-stages">
-                @foreach (var stage in laundry)
+    <section class="staff-panel">
+        <div class="staff-panel-head">
+            <div>
+                <h2>@(Model.IsSearch ? $"Search results for \"{Model.Search}\"" : $"Step {Model.Steps.FindIndex(x => x.Key == Model.Step) + 1}: {Model.Steps.First(x => x.Key == Model.Step).Name}")</h2>
+                @if (!Model.IsSearch)
                 {
-                    <a class="@(stage.Value > 0 ? "has-orders" : null)" asp-page="/Staff/Orders/Process" asp-route-StatusFilter="@stage.Key"><b>@stage.Value</b><span>@StaffUi.Label(stage.Key)</span></a>
+                    <p class="staff-guide">@guide</p>
                 }
             </div>
-        </section>
-
-        <section class="staff-flow-card is-delivery">
-            <h2><i class="bi bi-bag-check"></i> Delivery</h2>
-            <a class="staff-flow-row" asp-page="/Staff/Orders/Process" asp-route-StatusFilter="@OrderStatus.ReadyForDelivery"><span>Ready, needs driver</span><b>@Model.ReadyForDelivery</b></a>
-            <a class="staff-flow-row" asp-page="/Staff/Orders/Delivery"><span>Pending</span><b>@Model.DeliveriesPending</b></a>
-            <a class="staff-flow-row" asp-page="/Staff/Orders/Delivery"><span>Completed today</span><b>@Model.DeliveriesCompletedToday</b></a>
-            <a class="staff-flow-row" asp-page="/Staff/Orders/Delivery"><span>Money collected today</span><b>$@Model.CollectedToday.ToString("N2")</b></a>
-        </section>
-    </div>
-
-    <div class="staff-grid">
-        <section class="staff-panel">
-            <div class="staff-panel-head">
-                <h2>New bookings</h2>
-                <a asp-page="/Staff/Orders/Placed">View all</a>
-            </div>
-            <div class="staff-scroll">
-                @foreach (var order in Model.NewOrders)
+            <form method="get" class="staff-toolbar">
+                <input name="Search" value="@Model.Search" class="form-control form-control-sm" placeholder="Find order, name or phone" aria-label="Find an order" />
+                <button class="btn btn-sm btn-outline-dark" type="submit">Find</button>
+                @if (Model.IsSearch)
                 {
-                    <div class="staff-booking">
-                        <div class="staff-booking-main">
-                            <strong>@order.OrderNumber</strong> <span class="staff-pill t-new">New</span>
-                            <div>@order.Customer.User.FirstName @order.Customer.User.LastName</div>
-                            <div class="staff-meta">
-                                <time data-ago data-utc="@StaffUi.UnixMs(order.CreatedAt)">@order.CreatedAt.ToString("d MMM, HH:mm") UTC</time>,
-                                @order.Items.Sum(i => i.Quantity) pieces, $@order.TotalAmount.ToString("N2")
-                            </div>
-                        </div>
-                        <a class="btn btn-sm btn-edhaq" asp-page="/Staff/Orders/Process" asp-route-Search="@order.OrderNumber">Assign pickup</a>
-                    </div>
+                    <a class="btn btn-sm btn-link" asp-page="/Staff/Index" asp-route-Search="" asp-route-Step="@Model.Step">Clear</a>
                 }
-                @if (Model.NewOrders.Count == 0)
+            </form>
+        </div>
+
+        @if (Model.Chips.Count > 0)
+        {
+            <div class="staff-chips">
+                @foreach (var chip in Model.Chips)
                 {
-                    <p class="staff-empty">No new bookings. All orders have been handled.</p>
+                    <a class="staff-chip @(chip.Key == Model.Show ? "is-active" : null) @(chip.Count == 0 ? "is-empty" : null)"
+                       asp-page="/Staff/Index" asp-route-Step="@Model.Step" asp-route-Show="@chip.Key">@chip.Label <b>@chip.Count</b></a>
+                }
+                @if (isLaundry && Model.Orders.Count > 1)
+                {
+                    <form id="advanceForm" method="post" asp-page-handler="AdvanceSelected" class="ms-auto">
+                        <input type="hidden" name="Step" value="@Model.Step" />
+                        <input type="hidden" name="Show" value="@Model.Show" />
+                        <button class="btn btn-sm btn-outline-dark" type="submit">Move selected to next stage</button>
+                    </form>
                 }
             </div>
-        </section>
+        }
 
-        <section class="staff-panel">
-            <div class="staff-panel-head"><h2>Recent activity</h2></div>
-            <div class="staff-scroll staff-feed"><p class="staff-empty">Loading…</p></div>
-        </section>
-    </div>
+        <div class="staff-scroll">
+            @if (Model.Orders.Count == 0)
+            {
+                <p class="staff-empty">@(Model.IsSearch ? "No orders match your search." : empty)</p>
+            }
+            else
+            {
+                <table class="table staff-table">
+                    <thead>
+                    <tr>
+                        @if (isLaundry)
+                        {
+                            <th style="width:2.2rem"><input type="checkbox" id="selectAllOrders" class="form-check-input" aria-label="Select all orders" /></th>
+                        }
+                        <th>Order</th>
+                        <th>Customer</th>
+                        <th>Status</th>
+                        @if (showDriver)
+                        {
+                            <th>Driver</th>
+                        }
+                        @if (showPayment)
+                        {
+                            <th>Payment</th>
+                        }
+                        <th class="text-end">What to do</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var order in Model.Orders)
+                    {
+                        var step = M.StepOf(order);
+                        var (statusText, tone) = M.StatusOf(order);
+                        var job = step is M.New or M.Pickup ? M.PickupJob(order) : step is M.Laundry or M.Ready ? null : M.DeliveryJob(order);
+                        var place = Place(step is M.New or M.Pickup ? order.PickupAddress : order.DeliveryAddress);
+                        var next = M.NextStage(order.Status);
+                        <tr class="@(tone == "new" ? "is-new" : null)">
+                            @if (isLaundry)
+                            {
+                                <td><input type="checkbox" name="SelectedOrderIds" value="@order.Id" form="advanceForm" class="form-check-input order-select" aria-label="Select @order.OrderNumber" /></td>
+                            }
+                            <td>
+                                <button class="staff-open num" type="button" data-bs-toggle="collapse" data-bs-target="#details-@order.Id" aria-expanded="false" title="Show details"><i class="bi bi-chevron-right"></i>@order.OrderNumber</button>
+                                <span class="sub">@order.Items.Sum(i => i.Quantity) pieces, <time data-ago data-utc="@StaffUi.UnixMs(order.CreatedAt)">@order.CreatedAt.ToString("d MMM, HH:mm") UTC</time></span>
+                            </td>
+                            <td>@order.Customer.User.FirstName @order.Customer.User.LastName<span class="sub">@order.Customer.User.PhoneNumber@(place.Length > 0 ? $", {place}" : null)</span></td>
+                            <td>
+                                <span class="staff-pill t-@tone">@statusText</span>
+                                @if (step == M.Laundry)
+                                {
+                                    var at = Array.IndexOf(M.LaundryStages, order.Status) + 1;
+                                    <span class="staff-bar" title="Stage @at of @M.LaundryStages.Length"><i style="width:@(at * 100 / M.LaundryStages.Length)%"></i></span>
+                                }
+                                else if (step == M.New)
+                                {
+                                    <span class="sub">Pickup: @StaffUi.Scheduled(order.PickupScheduledAt)</span>
+                                }
+                            </td>
+                            @if (showDriver)
+                            {
+                                <td>@DriverName(job)</td>
+                            }
+                            @if (showPayment)
+                            {
+                                <td>
+                                    <span class="num">$@order.TotalAmount.ToString("N2")</span>
+                                    <span class="sub">@(order.PaymentStatus == PaymentStatus.Paid ? $"Collected, {order.PaymentMethod}" : "Not collected yet")</span>
+                                </td>
+                            }
+                            <td class="actions">
+                                @switch (step)
+                                {
+                                    case M.New:
+                                        await AssignForm(order, "Pickup driver", null);
+                                        break;
+                                    case M.Pickup when job?.Status == DriverJobAction.Rejected || job is null && order.Status != OrderStatus.ClothesPickedUp:
+                                        await AssignForm(order, "Pickup driver", null);
+                                        break;
+                                    case M.Pickup:
+                                        <form method="post" asp-page-handler="Receive">
+                                            @{ State(order.Id); }
+                                            <button class="btn btn-sm @(order.Status == OrderStatus.ClothesPickedUp || job?.Status == DriverJobAction.Completed ? "btn-edhaq" : "btn-outline-dark")" type="submit">Receive</button>
+                                        </form>
+                                        break;
+                                    case M.Laundry:
+                                        <form method="post" asp-page-handler="SetStage" class="btn-group">
+                                            @{ State(order.Id); }
+                                            @if (next.HasValue)
+                                            {
+                                                <button class="btn btn-sm btn-edhaq" type="submit" name="Stage" value="@next.Value">@(next == OrderStatus.ReadyForDelivery ? "Mark as ready" : $"Move to {StaffUi.Label(next.Value)}")</button>
+                                            }
+                                            <button class="btn btn-sm btn-edhaq dropdown-toggle dropdown-toggle-split" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Choose another stage for @order.OrderNumber"></button>
+                                            <div class="dropdown-menu dropdown-menu-end">
+                                                <h6 class="dropdown-header">Choose stage</h6>
+                                                @foreach (var stage in M.LaundryStages.Append(OrderStatus.ReadyForDelivery).Where(x => x != order.Status))
+                                                {
+                                                    <button class="dropdown-item" type="submit" name="Stage" value="@stage">@StaffUi.Label(stage)</button>
+                                                }
+                                            </div>
+                                        </form>
+                                        break;
+                                    case M.Ready:
+                                        await AssignForm(order, "Delivery driver", null);
+                                        break;
+                                    case M.Delivery when job?.Status == DriverJobAction.Rejected || job is null:
+                                        await AssignForm(order, "Delivery driver", null);
+                                        break;
+                                    case M.Delivery:
+                                        <span class="staff-meta">@(order.PaymentStatus == PaymentStatus.Paid ? "Driver to finish delivery" : "Driver to deliver and collect")</span>
+                                        break;
+                                    case M.Completed:
+                                        if (!string.IsNullOrWhiteSpace(job?.DeliveryPhotoUrl))
+                                        {
+                                            <a class="btn btn-sm btn-outline-dark" href="@job.DeliveryPhotoUrl" target="_blank" rel="noopener">View photo</a>
+                                        }
+                                        else
+                                        {
+                                            <span class="staff-meta">Done</span>
+                                        }
+                                        break;
+                                }
+                            </td>
+                        </tr>
+                        <tr class="staff-detail">
+                            <td colspan="7">
+                                <div class="collapse" id="details-@order.Id">
+                                    <div class="staff-manage">
+                                        <div>
+                                            <h3>Items</h3>
+                                            <ul class="staff-lines">
+                                                @foreach (var item in order.Items)
+                                                {
+                                                    <li><span>@item.Service?.Name x@(item.Quantity)@(string.IsNullOrWhiteSpace(item.Notes) ? null : $" ({item.Notes})")</span><span>$@item.TotalPrice.ToString("N2")</span></li>
+                                                }
+                                                @if (order.Discount > 0)
+                                                {
+                                                    <li><span>Discount</span><span>-$@order.Discount.ToString("N2")</span></li>
+                                                }
+                                                <li class="total"><span>Total, @(order.PaymentStatus == PaymentStatus.Paid ? "paid" : "not paid yet")</span><span>$@order.TotalAmount.ToString("N2")</span></li>
+                                            </ul>
+                                            @if (!string.IsNullOrWhiteSpace(order.SpecialInstructions))
+                                            {
+                                                <p class="mb-0"><strong>Customer note:</strong> @order.SpecialInstructions</p>
+                                            }
+                                        </div>
+                                        <div>
+                                            <h3>Details</h3>
+                                            <p class="staff-meta mb-2">Pickup driver: @DriverName(M.PickupJob(order))<br />Delivery driver: @DriverName(M.DeliveryJob(order))</p>
+                                            @if (job?.Status is DriverJobAction.Pending or DriverJobAction.Accepted && step is M.Pickup or M.Delivery)
+                                            {
+                                                <div class="staff-field"><span>Change driver</span>@{ await AssignForm(order, "Choose driver", job?.DriverId); }</div>
+                                            }
+                                            @if (step is M.New or M.Pickup)
+                                            {
+                                                <form method="post" asp-page-handler="SchedulePickup" class="staff-field">
+                                                    <label for="time-@order.Id">Pickup time</label>
+                                                    <div class="staff-assign">
+                                                        @{ State(order.Id); }
+                                                        <input id="time-@order.Id" type="datetime-local" name="PickupScheduledAt" required class="form-control form-control-sm" value="@(order.PickupScheduledAt.Year < 2000 ? "" : order.PickupScheduledAt.ToString("yyyy-MM-ddTHH:mm"))" />
+                                                        <button class="btn btn-sm btn-outline-dark" type="submit">Save</button>
+                                                    </div>
+                                                </form>
+                                            }
+                                            @if (order.PaymentStatus != PaymentStatus.Paid && step is not null && step != M.Completed)
+                                            {
+                                                <form method="post" asp-page-handler="AssignService" class="staff-field">
+                                                    <label for="service-@order.Id">Service</label>
+                                                    <div class="staff-assign">
+                                                        @{ State(order.Id); }
+                                                        <select id="service-@order.Id" name="ServiceId" class="form-select form-select-sm">
+                                                            @foreach (var category in Model.ServiceOptions.GroupBy(x => x.Group?.Name ?? "Services"))
+                                                            {
+                                                                <optgroup label="@category.Key">
+                                                                    @foreach (var service in category)
+                                                                    {
+                                                                        <option value="@service.Value" selected="@(order.Items.FirstOrDefault()?.ServiceId.ToString() == service.Value)">@service.Text</option>
+                                                                    }
+                                                                </optgroup>
+                                                            }
+                                                        </select>
+                                                        <button class="btn btn-sm btn-outline-dark" type="submit">Save</button>
+                                                    </div>
+                                                </form>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </section>
 </div>

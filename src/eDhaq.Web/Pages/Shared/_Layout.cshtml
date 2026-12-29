@@ -70,7 +70,6 @@
         var adminSetupActive = IsPathMatch("/Admin/Services", true) || IsPathMatch("/Admin/Coupons", true) || IsPathMatch("/Admin/Cities", true) || IsPathMatch("/Admin/Villages", true) || IsPathMatch("/Admin/Settings", true) || IsPathMatch("/Admin/AuditLogs", true) || IsPathMatch("/Admin/Roles", true);
         var customerActive   = IsPathMatch("/Customer", true);
         var driverActive     = IsPathMatch("/Driver", true);
-        var staffActive      = IsPathMatch("/Staff", true);
 
         var displayName = User?.Identity?.Name ?? "User";
         var initials = string.Concat(displayName.Split(new[] { ' ', '.', '@', '_' }, StringSplitOptions.RemoveEmptyEntries)
@@ -244,33 +243,11 @@
                 {
                     <!-- STAFF GROUP -->
                     <div class="nav-section-label">Laundry Staff</div>
-                    <div class="nav-group @(staffActive ? "open" : "")">
-                        <button class="nav-group-toggle" data-target="grp-staff" type="button">
-                            <span class="nav-group-icon"><i class="bi bi-basket2-fill"></i></span>
-                            <span class="nav-group-label">Staff Portal</span>
-                            <i class="bi bi-chevron-right nav-group-arrow"></i>
-                        </button>
-                        <div class="nav-group-items @(staffActive ? "show" : "")" id="grp-staff">
-                            <a class="nav-link @ActiveClass("/Staff")" asp-page="/Staff/Index">
-                                <span class="nav-icon"><i class="bi bi-grid-1x2"></i></span><span class="nav-text">Dashboard</span>
-                            </a>
-                            <a class="nav-link @ActiveClass("/Staff/Orders/Placed")" asp-page="/Staff/Orders/Placed">
-                                <span class="nav-icon"><i class="bi bi-bag-plus"></i></span><span class="nav-text">New Bookings</span><span class="nav-count" data-staff-count="booking" hidden></span>
-                            </a>
-                            <a class="nav-link @ActiveClass("/Staff/Orders/Pickup")" asp-page="/Staff/Orders/Pickup">
-                                <span class="nav-icon"><i class="bi bi-truck"></i></span><span class="nav-text">Pickup</span><span class="nav-count" data-staff-count="pickup" hidden></span>
-                            </a>
-                            <a class="nav-link @ActiveClass("/Staff/Orders/Process")" asp-page="/Staff/Orders/Process">
-                                <span class="nav-icon"><i class="bi bi-arrow-repeat"></i></span><span class="nav-text">Processing</span><span class="nav-count" data-staff-count="processing" hidden></span>
-                            </a>
-                            <a class="nav-link @ActiveClass("/Staff/Board")" asp-page="/Staff/Board/Index">
-                                <span class="nav-icon"><i class="bi bi-columns-gap"></i></span><span class="nav-text">Board</span>
-                            </a>
-                            <a class="nav-link @ActiveClass("/Staff/Orders/Delivery")" asp-page="/Staff/Orders/Delivery">
-                                <span class="nav-icon"><i class="bi bi-bag-check"></i></span><span class="nav-text">Delivery</span><span class="nav-count" data-staff-count="delivery" hidden></span>
-                            </a>
-                        </div>
-                    </div>
+                    <a class="nav-link nav-link-flat @ActiveClass("/Staff", true)" asp-page="/Staff/Index" asp-route-Step="" asp-route-Show="" asp-route-Search="">
+                        <span class="nav-icon"><i class="bi bi-basket2-fill"></i></span>
+                        <span class="nav-text">Laundry Orders</span>
+                        <span class="nav-count" data-staff-count="booking" title="New bookings" hidden></span>
+                    </a>
                 }
 
             </nav>

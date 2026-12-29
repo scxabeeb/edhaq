@@ -1,41 +1,5 @@
 @page
 @model eDhaq.Web.Pages.Staff.Board.IndexModel
-@using eDhaq.Models.Enums
 @{
-    ViewData["Title"] = "Laundry Board";
+    Layout = null;
 }
-
-<div class="staff-page" data-live>
-    <div class="staff-board">
-        @foreach (var col in Model.Board)
-        {
-            <section class="staff-col">
-                <div class="staff-col-head"><span>@StaffUi.Label(col.Key)</span><b>@col.Value.Count</b></div>
-                <div class="staff-scroll">
-                    @foreach (var order in col.Value)
-                    {
-                        <div class="staff-card">
-                            <a class="num" asp-page="/Staff/Orders/Process" asp-route-Search="@order.OrderNumber">@order.OrderNumber</a>
-                            <div class="name">@order.Customer.User.FirstName @order.Customer.User.LastName</div>
-                            <div class="foot">
-                                <span class="staff-meta" title="@string.Join(", ", order.Items.Select(i => $"{i.Service?.Name} x{i.Quantity}"))">@order.Items.Sum(i => i.Quantity) pcs</span>
-                                @if (col.Key == OrderStatus.ReadyForDelivery)
-                                {
-                                    <a class="btn btn-sm btn-outline-dark" asp-page="/Staff/Orders/Process" asp-route-Search="@order.OrderNumber">Assign</a>
-                                }
-                                else
-                                {
-                                    <form method="post" asp-page-handler="MoveNext">
-                                        <input type="hidden" name="OrderId" value="@order.Id" />
-                                        <input type="hidden" name="CurrentStatus" value="@order.Status" />
-                                        <button class="btn btn-sm btn-edhaq" type="submit" aria-label="Move @order.OrderNumber to the next stage">Next <i class="bi bi-arrow-right"></i></button>
-                                    </form>
-                                }
-                            </div>
-                        </div>
-                    }
-                </div>
-            </section>
-        }
-    </div>
-</div>

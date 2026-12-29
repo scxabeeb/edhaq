@@ -365,7 +365,7 @@ public class OrderService : IOrderService
             }))
         {
             var actionUrl = recipient.IsStaff
-                ? $"/Staff/Orders/Process?Search={order.OrderNumber}"
+                ? $"/Staff?Search={order.OrderNumber}"
                 : $"/Admin/Orders/Index?Search={order.OrderNumber}";
 
             await _notificationService.CreateAsync(
