@@ -49,6 +49,9 @@ builder.Services
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>();
 
+// Send signed-out visitors to the e-Dhaq sign-in page, not the default Identity one.
+builder.Services.ConfigureApplicationCookie(options => options.LoginPath = "/Auth/Login");
+
 builder.Services.AddRepositoryLayer();
 builder.Services.AddServiceLayer();
 

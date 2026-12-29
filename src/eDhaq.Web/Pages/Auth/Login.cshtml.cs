@@ -1,5 +1,6 @@
 using eDhaq.Common.ViewModels;
 using eDhaq.Models.Entities;
+using eDhaq.Web.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -39,7 +40,9 @@ public class LoginModel : PageModel
         var result = await _signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);
         if (!result.Succeeded)
         {
-            ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+            ModelState.AddModelError(string.Empty, result.IsLockedOut
+                ? "Too many attempts. Wait a few minutes and try again."
+                : "The email or password is not correct.");
             return Page();
         }
 
@@ -52,20 +55,7 @@ public class LoginModel : PageModel
         if (user is not null)
         {
             var roles = await _userManager.GetRolesAsync(user);
-            if (roles.Contains("Administrator") || roles.Contains("Manager"))
-            {
-                return RedirectToPage("/Admin/Index");
-            }
-
-            if (roles.Contains("PickupDriver") || roles.Contains("DeliveryDriver"))
-            {
-                return RedirectToPage("/Driver/Index");
-            }
-
-            if (roles.Contains("LaundryStaff") || roles.Contains("Cashier"))
-            {
-                return RedirectToPage("/Staff/Index");
-            }
+            return RedirectToPage(HomePage.For(roles.Contains));
         }
 
         return RedirectToPage("/Customer/Index");

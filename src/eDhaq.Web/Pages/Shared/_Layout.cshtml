@@ -15,6 +15,10 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/eDhaq.Web.styles.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
+    <script>
+        // Before first paint, so a collapsed menu does not flash open on every page.
+        try { if (localStorage.getItem('edhaq.menu') === 'icons') document.documentElement.classList.add('menu-icons'); } catch (e) { }
+    </script>
 </head>
 <body>
     @{
@@ -80,7 +84,7 @@
     <div class="app-shell">
         @if (isSignedIn)
         {
-        <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
         <aside class="sidebar" id="mainSidebar">
             <div class="sidebar-brand">
@@ -94,12 +98,6 @@
             </div>
 
             <nav class="role-nav" id="sideNav">
-
-                <!-- Home -->
-                <a class="nav-link nav-link-flat @ActiveClass("/", false)" asp-page="/Index">
-                    <span class="nav-icon"><i class="bi bi-house-door-fill"></i></span>
-                    <span class="nav-text">Home</span>
-                </a>
 
                 @if (canSeeCustomer)
                 {
@@ -209,7 +207,7 @@
                     @if (canSeeCashier)
                     {
                         <a class="nav-link nav-link-flat @ActiveClass("/Cashier", true)" asp-page="/Cashier/Payments/Index">
-                            <span class="nav-icon"><i class="bi bi-cash-register"></i></span>
+                            <span class="nav-icon"><i class="bi bi-receipt"></i></span>
                             <span class="nav-text">Payment Desk</span>
                         </a>
                     }
@@ -277,7 +275,7 @@
                     <div class="d-flex align-items-center gap-3">
                         @if (isSignedIn)
                         {
-                            <button class="sidebar-toggle d-lg-none" onclick="toggleSidebar()" type="button" aria-label="Toggle menu">
+                            <button class="sidebar-toggle" id="menuToggle" type="button" aria-controls="mainSidebar" aria-label="Show or hide menu names" title="Show or hide menu names">
                                 <i class="bi bi-list"></i>
                             </button>
                         }
@@ -332,26 +330,6 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
-    <script>
-        document.querySelectorAll('.nav-group-toggle').forEach(function(btn) {
-            btn.addEventListener('click', function() {
-                var group = btn.closest('.nav-group');
-                var targetId = btn.getAttribute('data-target');
-                var items = document.getElementById(targetId);
-                var isOpen = group.classList.contains('open');
-                group.classList.toggle('open', !isOpen);
-                items.classList.toggle('show', !isOpen);
-            });
-        });
-        function toggleSidebar() {
-            document.getElementById('mainSidebar').classList.toggle('open');
-            document.getElementById('sidebarOverlay').classList.toggle('show');
-        }
-        function closeSidebar() {
-            document.getElementById('mainSidebar').classList.remove('open');
-            document.getElementById('sidebarOverlay').classList.remove('show');
-        }
-    </script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

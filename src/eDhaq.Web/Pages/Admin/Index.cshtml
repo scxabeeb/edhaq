@@ -1,199 +1,149 @@
 @page
 @model eDhaq.Web.Pages.Admin.IndexModel
-@using eDhaq.Models.Enums
+@using eDhaq.Common.ViewModels
+@using eDhaq.Web.Pages.Staff
 @{
-    ViewData["Title"] = "Admin Dashboard";
+    ViewData["Title"] = "Dashboard";
     var d = Model.Dashboard;
-    string FormatMoney(decimal amount) => "$" + amount.ToString("N2");
-    string StatusColor(OrderStatus s) => s switch
+    var periods = new
     {
-        OrderStatus.OrderPlaced => "#F59E0B",
-        OrderStatus.PickupScheduled => "#2D6CDF",
-        OrderStatus.DriverAssigned => "#3B82F6",
-        OrderStatus.DriverOnTheWay => "#0EA5E9",
-        OrderStatus.ClothesPickedUp => "#6B7280",
-        OrderStatus.LaundryReceived => "#64748B",
-        OrderStatus.Sorting => "#78716C",
-        OrderStatus.Washing => "#9333EA",
-        OrderStatus.DryCleaning => "#A855F7",
-        OrderStatus.Drying => "#C026D3",
-        OrderStatus.Ironing => "#DB2777",
-        OrderStatus.Folding => "#EC4899",
-        OrderStatus.Packaging => "#F472B6",
-        OrderStatus.ReadyForDelivery => "#8B5CF6",
-        OrderStatus.Completed => "#14A44D",
-        OrderStatus.Cancelled => "#D71920",
-        _ => "#6B7280"
+        d30 = d.Daily.Select(x => new { x.Label, x.Revenue, x.Orders }),
+        m6 = d.Monthly.Select(x => new { x.Label, x.Revenue, x.Orders })
     };
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2 class="page-title mb-1">Admin Dashboard</h2>
-        <p class="text-muted mb-0">Operational overview for e-Dhaq.</p>
-    </div>
-    <div class="text-muted small">
-        <i class="bi bi-calendar3 me-1"></i>@DateTime.Now.ToString("dddd, MMMM d, yyyy")
-    </div>
-</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+}
 
-@* ===== Stat cards ===== *@
-<div class="row g-3 mb-4">
-    <div class="col-6 col-md-4 col-xl-3">
-        <div class="stat-card stat-primary">
-            <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
-            <div class="stat-body">
-                <span class="stat-label">Today's Revenue</span>
-                <h4 class="stat-value">@FormatMoney(d.TodaysRevenue)</h4>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-4 col-xl-3">
-        <div class="stat-card stat-blue">
-            <div class="stat-icon"><i class="bi bi-basket2"></i></div>
-            <div class="stat-body">
-                <span class="stat-label">Today's Orders</span>
-                <h4 class="stat-value">@d.TodaysOrders</h4>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-4 col-xl-3">
-        <div class="stat-card stat-warning">
-            <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
-            <div class="stat-body">
-                <span class="stat-label">Pending Orders</span>
-                <h4 class="stat-value">@d.PendingOrders</h4>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-4 col-xl-3">
-        <div class="stat-card stat-success">
-            <div class="stat-icon"><i class="bi bi-check2-circle"></i></div>
-            <div class="stat-body">
-                <span class="stat-label">Completed Orders</span>
-                <h4 class="stat-value">@d.CompletedOrders</h4>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-4 col-xl-3">
-        <div class="stat-card stat-danger">
-            <div class="stat-icon"><i class="bi bi-x-circle"></i></div>
-            <div class="stat-body">
-                <span class="stat-label">Cancelled Orders</span>
-                <h4 class="stat-value">@d.CancelledOrders</h4>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-4 col-xl-3">
-        <div class="stat-card stat-purple">
-            <div class="stat-icon"><i class="bi bi-people"></i></div>
-            <div class="stat-body">
-                <span class="stat-label">Total Customers</span>
-                <h4 class="stat-value">@d.TotalCustomers</h4>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-4 col-xl-3">
-        <div class="stat-card stat-teal">
-            <div class="stat-icon"><i class="bi bi-bicycle"></i></div>
-            <div class="stat-body">
-                <span class="stat-label">Total Drivers</span>
-                <h4 class="stat-value">@d.TotalDrivers</h4>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md-4 col-xl-3">
-        <div class="stat-card stat-slate">
-            <div class="stat-icon"><i class="bi bi-person-badge"></i></div>
-            <div class="stat-body">
-                <span class="stat-label">Total Staff</span>
-                <h4 class="stat-value">@d.TotalStaff</h4>
-            </div>
-        </div>
-    </div>
-</div>
+@{
+    void Bars(IEnumerable<DashboardBar> items, string empty, Func<decimal, string> format)
+    {
+        var list = items.ToList();
+        var max = list.Count == 0 ? 0 : list.Max(x => x.Value);
+        if (list.Count == 0)
+        {
+            <p class="dash-empty">@empty</p>
+            return;
+        }
+        <ul class="dash-bars">
+            @foreach (var item in list)
+            {
+                <li title="@item.Label: @format(item.Value)">
+                    <span class="dash-bar-label">@item.Label</span>
+                    <span class="dash-bar-track"><i style="width:@((max == 0 ? 0 : item.Value * 100 / max).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></i></span>
+                    <span class="dash-bar-value">@format(item.Value)</span>
+                </li>
+            }
+        </ul>
+    }
+}
 
-<div class="row g-3 mb-4">
-    <div class="col-lg-4">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-body">
-                <h5 class="card-title"><i class="bi bi-pie-chart me-2 text-muted"></i>Order Status Snapshot</h5>
-                <div class="status-grid mt-3">
-                    @foreach (var item in d.OrdersByStatus)
+<div class="dash">
+    <div class="dash-tiles">
+        <a class="dash-tile" asp-page="/Finance/Index">
+            <i class="bi bi-cash-stack"></i>
+            <span class="dash-tile-label">Collected today</span>
+            <strong>$@d.RevenueToday.ToString("N2")</strong>
+            <span class="dash-tile-note">Yesterday $@d.RevenueYesterday.ToString("N2")</span>
+        </a>
+        <a class="dash-tile" asp-page="/Admin/Orders/Index">
+            <i class="bi bi-basket2"></i>
+            <span class="dash-tile-label">Orders today</span>
+            <strong>@d.OrdersToday</strong>
+            <span class="dash-tile-note">Yesterday @d.OrdersYesterday</span>
+        </a>
+        <a class="dash-tile" asp-page="/Admin/Orders/Index">
+            <i class="bi bi-hourglass-split"></i>
+            <span class="dash-tile-label">Open orders</span>
+            <strong>@d.OpenOrders</strong>
+            <span class="dash-tile-note">Not delivered yet</span>
+        </a>
+        <a class="dash-tile" asp-page="/Admin/Customers/Index">
+            <i class="bi bi-people"></i>
+            <span class="dash-tile-label">Customers</span>
+            <strong>@d.TotalCustomers</strong>
+            <span class="dash-tile-note">@d.NewCustomers new in 30 days</span>
+        </a>
+        <a class="dash-tile" asp-page="/Admin/Drivers/Index">
+            <i class="bi bi-truck"></i>
+            <span class="dash-tile-label">Drivers and staff</span>
+            <strong>@(d.TotalDrivers + d.TotalStaff)</strong>
+            <span class="dash-tile-note">@d.TotalDrivers drivers, @d.TotalStaff staff</span>
+        </a>
+    </div>
+
+    <div class="dash-range" role="group" aria-label="Period for the money and orders charts">
+        <button type="button" data-range="7" aria-pressed="false">7 days</button>
+        <button type="button" data-range="30" aria-pressed="true">30 days</button>
+        <button type="button" data-range="m6" aria-pressed="false">6 months</button>
+    </div>
+
+    <div class="dash-row dash-row-2">
+        <section class="dash-card">
+            <header><h2>Money collected</h2><strong id="revenueTotal"></strong></header>
+            <div class="dash-chart"><canvas id="revenueChart" role="img" aria-label="Money collected over time"></canvas><p class="dash-chart-note" id="revenueNote" hidden>No money collected in this period</p></div>
+        </section>
+        <section class="dash-card">
+            <header><h2>Orders received</h2><strong id="ordersTotal"></strong></header>
+            <div class="dash-chart"><canvas id="ordersChart" role="img" aria-label="Orders received over time"></canvas><p class="dash-chart-note" id="ordersNote" hidden>No orders in this period</p></div>
+        </section>
+    </div>
+
+    <div class="dash-row dash-row-3">
+        <section class="dash-card">
+            <header><h2>Where orders are now</h2><a asp-page="/Admin/Orders/Index">Manage</a></header>
+            @{ Bars(d.Steps, "", v => v.ToString("0")); }
+        </section>
+        <section class="dash-card">
+            <header><h2>Payment methods</h2><span class="dash-sub">30 days</span></header>
+            @{ Bars(d.PaymentMethods, "Payments will show here by method, such as Cash or Sahal.", v => "$" + v.ToString("N2")); }
+        </section>
+        <section class="dash-card">
+            <header><h2>Top services</h2><span class="dash-sub">Pieces, 30 days</span></header>
+            @{ Bars(d.TopServices, "The most ordered services will show here.", v => v.ToString("0")); }
+        </section>
+    </div>
+
+    <section class="dash-card">
+        <header><h2>Latest orders</h2><a asp-page="/Admin/Orders/Index">View all</a></header>
+        @if (d.RecentOrders.Count == 0)
+        {
+            <p class="dash-empty">New orders will show here as customers place them.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table dash-table">
+                    <thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Status</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>
+                    @foreach (var o in d.RecentOrders)
                     {
-                        <div class="status-pill" style="--status-color: @StatusColor(item.Key)">
-                            <span class="status-dot"></span>
-                            <span class="status-name">@item.Key</span>
-                            <span class="status-count">@item.Value</span>
-                        </div>
+                        <tr>
+                            <td><a class="fw-bold" asp-page="/Admin/Orders/Index" asp-route-Search="@o.OrderNumber">@o.OrderNumber</a></td>
+                            <td>@o.Customer</td>
+                            <td><time data-utc="@StaffUi.UnixMs(o.CreatedAt)">@o.CreatedAt.ToString("d MMM, HH:mm") UTC</time></td>
+                            <td><span class="dash-dot t-@StaffUi.Tone(o.Status)"></span>@StaffUi.Label(o.Status)</td>
+                            <td class="text-end">$@o.Total.ToString("N2")<span class="dash-paid">@(o.IsPaid ? "Paid" : "Not paid")</span></td>
+                        </tr>
                     }
-                    @if (!d.OrdersByStatus.Any())
-                    {
-                        <span class="text-muted small">No orders yet.</span>
-                    }
-                </div>
+                    </tbody>
+                </table>
             </div>
-        </div>
-    </div>
-    <div class="col-lg-4">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-body">
-                <h5 class="card-title"><i class="bi bi-graph-up-arrow me-2 text-muted"></i>Weekly Revenue</h5>
-                <canvas id="weeklyRevenueChart" height="180"></canvas>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-4">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-body">
-                <h5 class="card-title"><i class="bi bi-diagram-3 me-2 text-muted"></i>Order Distribution</h5>
-                <canvas id="statusChart" height="180"></canvas>
-            </div>
-        </div>
-    </div>
+        }
+    </section>
+
+    <details class="dash-card dash-data">
+        <summary>Show the chart numbers as a table</summary>
+        <table class="table dash-table mt-2">
+            <thead><tr><th>Period</th><th class="text-end">Money collected</th><th class="text-end">Orders</th></tr></thead>
+            <tbody id="chartTable"></tbody>
+        </table>
+    </details>
 </div>
 
 @section Scripts {
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-(() => {
-    fetch('/Admin/DashboardApi/Revenue', { method: 'POST' })
-        .then(r => r.json())
-        .then(data => {
-            const weeklyCtx = document.getElementById('weeklyRevenueChart');
-            if (weeklyCtx) {
-                new Chart(weeklyCtx, {
-                    type: 'line',
-                    data: {
-                        labels: data.weekly.map(x => x.label),
-                        datasets: [{
-                            label: 'Revenue',
-                            data: data.weekly.map(x => x.value),
-                            borderColor: '#D71920',
-                            backgroundColor: 'rgba(215,25,32,.15)',
-                            fill: true,
-                            tension: .35
-                        }]
-                    },
-                    options: { responsive: true, plugins: { legend: { display: false } } }
-                });
-            }
-
-            const statusCtx = document.getElementById('statusChart');
-            if (statusCtx) {
-                new Chart(statusCtx, {
-                    type: 'doughnut',
-                    data: {
-                        labels: data.statuses.map(x => x.status),
-                        datasets: [{
-                            data: data.statuses.map(x => x.count),
-                            backgroundColor: ['#D71920', '#2D6CDF', '#14A44D', '#F59E0B', '#6B7280', '#9333EA']
-                        }]
-                    },
-                    options: { responsive: true }
-                });
-            }
-        });
-})();
-</script>
+    <script id="dashData" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(periods))</script>
+    <script src="~/lib/chart.js/chart.umd.js" asp-append-version="true"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
 }

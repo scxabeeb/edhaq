@@ -4,11 +4,15 @@
     ViewData["Title"] = "Sign In";
 }
 
-<div class="auth-wrap">
-    <div class="auth-card">
-        <img src="~/images/logo.png" alt="e-Dhaq" class="auth-logo" />
-        <h2 class="auth-title">Welcome back</h2>
-        <p class="auth-subtitle">Sign in to manage your laundry orders.</p>
+<div class="login">
+    <aside class="login-brand">
+        <div class="login-brand-name"><img src="~/images/logo.png" alt="" /><span>e-Dhaq</span></div>
+        <p class="login-brand-line">Your laundry, collected, cleaned and delivered.</p>
+        <partial name="_OrderPreview" />
+    </aside>
+    <div class="login-form">
+        <h2>Sign in</h2>
+        <p class="login-intro">Use your e-Dhaq email and password.</p>
 
         <form method="post">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
@@ -28,12 +32,13 @@
                 <div class="input-icon">
                     <i class="bi bi-lock"></i>
                     <input asp-for="Input.Password" class="form-control" autocomplete="current-password" />
+                    <button class="login-show" id="showPassword" type="button" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye"></i></button>
                 </div>
                 <span asp-validation-for="Input.Password" class="text-danger small"></span>
             </div>
             <div class="form-check mb-4">
                 <input asp-for="Input.RememberMe" class="form-check-input" />
-                <label asp-for="Input.RememberMe" class="form-check-label"></label>
+                <label asp-for="Input.RememberMe" class="form-check-label">Keep me signed in</label>
             </div>
             <button class="btn btn-edhaq btn-lg w-100" type="submit">Sign in</button>
         </form>
@@ -47,4 +52,14 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('showPassword').addEventListener('click', function () {
+            var input = document.getElementById('Input_Password');
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            this.setAttribute('aria-pressed', String(show));
+            this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            this.firstElementChild.className = 'bi ' + (show ? 'bi-eye-slash' : 'bi-eye');
+        });
+    </script>
 }
