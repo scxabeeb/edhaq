@@ -524,7 +524,7 @@ public class OrdersController : ApiControllerBase
     }
 
     [HttpPost("driver/assignments/{assignmentId:int}/collect-payment")]
-    [Authorize(Roles = "Administrator,DeliveryDriver")]
+    [Authorize(Roles = "Administrator,PickupDriver,DeliveryDriver")]
     public async Task<IActionResult> CollectPayment(int assignmentId, [FromBody] CollectPaymentRequest? request)
     {
         var driver = await GetDriverAsync();
