@@ -145,9 +145,14 @@
                                             @{ State(order.Id); }
                                             <label for="service-@order.Id">Service</label>
                                             <select id="service-@order.Id" name="ServiceId" class="form-select form-select-sm">
-                                                @foreach (var service in Model.ServiceOptions)
+                                                @foreach (var category in Model.ServiceOptions.GroupBy(x => x.Group?.Name ?? "Services"))
                                                 {
-                                                    <option value="@service.Value" selected="@(order.Items.FirstOrDefault()?.ServiceId.ToString() == service.Value)">@service.Text</option>
+                                                    <optgroup label="@category.Key">
+                                                        @foreach (var service in category)
+                                                        {
+                                                            <option value="@service.Value" selected="@(order.Items.FirstOrDefault()?.ServiceId.ToString() == service.Value)">@service.Text</option>
+                                                        }
+                                                    </optgroup>
                                                 }
                                             </select>
                                             <button class="btn btn-sm btn-outline-dark" type="submit">Save</button>
