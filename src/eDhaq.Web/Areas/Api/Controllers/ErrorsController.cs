@@ -13,7 +13,7 @@ namespace eDhaq.Web.Areas.Api.Controllers;
 [IgnoreAntiforgeryToken]
 public class ErrorsController : ControllerBase
 {
-    [HttpGet("{statusCode:int}")]
+    [Route("{statusCode:int}")]
     public IActionResult Error(int statusCode)
     {
         var problem = statusCode switch
