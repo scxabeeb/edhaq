@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/data/models/order_models.dart';
+import '../../core/data/models/order_progress.dart';
 import '../../core/di/injection.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/usecases/order_usecases.dart';
@@ -414,45 +415,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 }
 
+/// Vertical progress line showing every step of the order. Finished steps stay
+/// marked, the current one is highlighted and upcoming ones are greyed out.
 class _OrderFlowStepper extends StatelessWidget {
   final OrderStatus status;
 
   const _OrderFlowStepper({required this.status});
 
-  static const _stages = <OrderStatus>[
-    OrderStatus.orderPlaced,
-    OrderStatus.driverAssigned,
-    OrderStatus.clothesPickedUp,
-    OrderStatus.washing,
-    OrderStatus.readyForDelivery,
-    OrderStatus.outForDelivery,
-    OrderStatus.delivered,
-  ];
-
-  int get _currentIndex {
-    if (status == OrderStatus.cancelled) return -1;
-    if (status == OrderStatus.completed ||
-        status == OrderStatus.customerConfirmed) {
-      return _stages.length - 1;
-    }
-    const laundryStages = [
-      OrderStatus.sorting,
-      OrderStatus.washing,
-      OrderStatus.dryCleaning,
-      OrderStatus.drying,
-      OrderStatus.ironing,
-      OrderStatus.folding,
-      OrderStatus.packaging,
-    ];
-    if (laundryStages.contains(status)) return 3;
-    final index = _stages.indexOf(status);
-    return index < 0 ? 0 : index;
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cancelled = status == OrderStatus.cancelled;
+    final current = OrderProgress.indexOf(status);
+    const steps = OrderProgress.steps;
 
     return Card(
       child: Padding(
@@ -460,89 +435,111 @@ class _OrderFlowStepper extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Order Progress', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 84,
-              child: Row(
-                children: List.generate(_stages.length * 2 - 1, (i) {
-                  if (i.isOdd) {
-                    final done = !cancelled && (i ~/ 2) < _currentIndex;
-                    return Expanded(
-                      child: Container(
-                        height: 2,
-                        color: done
-                            ? AppTheme.secondaryColor
-                            : theme.colorScheme.outline.withValues(alpha: 0.3),
-                      ),
-                    );
-                  }
-                  final stageIndex = i ~/ 2;
-                  final stage = _stages[stageIndex];
-                  final done = !cancelled && stageIndex <= _currentIndex;
-                  final isCurrent = !cancelled && stageIndex == _currentIndex;
-                  return Column(
-                    children: [
-                      Icon(
-                        cancelled
-                            ? Icons.cancel
-                            : done
-                                ? Icons.check_circle
-                                : Icons.radio_button_unchecked,
-                        size: 24,
-                        color: cancelled
-                            ? AppTheme.errorColor
-                            : done
-                                ? AppTheme.secondaryColor
-                                : theme.colorScheme.outline,
-                      ),
-                      const SizedBox(height: 4),
-                      Expanded(
-                        child: Text(
-                          _shortLabel(stage),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontSize: 9,
-                            color: isCurrent
-                                ? AppTheme.primaryColor
-                                : AppTheme.textSecondary,
-                            fontWeight:
-                                isCurrent ? FontWeight.bold : FontWeight.normal,
-                          ),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  );
-                }),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Order Progress',
+                      style: theme.textTheme.titleMedium),
+                ),
+                Text(
+                  cancelled
+                      ? 'Cancelled'
+                      : 'Step ${current + 1} of ${steps.length}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: cancelled
+                        ? AppTheme.errorColor
+                        : AppTheme.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 16),
+            for (var i = 0; i < steps.length; i++)
+              _ProgressRow(
+                label: steps[i].displayName,
+                isDone: i < current || (i == current && i == steps.length - 1),
+                isCurrent: i == current && i < steps.length - 1,
+                isLast: i == steps.length - 1,
+              ),
           ],
         ),
       ),
     );
   }
+}
 
-  String _shortLabel(OrderStatus stage) {
-    switch (stage) {
-      case OrderStatus.orderPlaced:
-        return 'Placed';
-      case OrderStatus.driverAssigned:
-        return 'Driver Assigned';
-      case OrderStatus.clothesPickedUp:
-        return 'Picked Up';
-      case OrderStatus.washing:
-        return 'Cleaning';
-      case OrderStatus.readyForDelivery:
-        return 'Ready';
-      case OrderStatus.outForDelivery:
-        return 'On the Way';
-      case OrderStatus.delivered:
-        return 'Delivered';
-      default:
-        return '';
-    }
+class _ProgressRow extends StatelessWidget {
+  final String label;
+  final bool isDone;
+  final bool isCurrent;
+  final bool isLast;
+
+  const _ProgressRow({
+    required this.label,
+    required this.isDone,
+    required this.isCurrent,
+    required this.isLast,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = isDone
+        ? AppTheme.successColor
+        : isCurrent
+            ? AppTheme.primaryColor
+            : AppTheme.textHint;
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 24,
+            child: Column(
+              children: [
+                Icon(
+                  isDone
+                      ? Icons.check_circle
+                      : isCurrent
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                  size: 22,
+                  color: color,
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      color: isDone
+                          ? AppTheme.successColor
+                          : AppTheme.borderColor,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(top: 1, bottom: isLast ? 0 : 14),
+              child: Text(
+                label,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: isCurrent
+                      ? AppTheme.primaryColor
+                      : isDone
+                          ? AppTheme.textPrimary
+                          : AppTheme.textSecondary,
+                  fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
