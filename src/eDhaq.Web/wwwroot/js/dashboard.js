@@ -2,7 +2,9 @@
 (function () {
     'use strict';
     var data = JSON.parse(document.getElementById('dashData').textContent);
-    var BLUE = '#2563eb', INK = '#0f172a', MUTED = '#64748b', GRID = '#e8ecf2';
+    var t = window.edhaqT || function (x) { return x; };
+    var INK = '#0f172a';
+    var color = function (name) { return getComputedStyle(document.documentElement).getPropertyValue('--edhaq-' + name).trim(); };
     var byId = function (id) { return document.getElementById(id); };
     var money = function (v) { return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
     var count = function (v) { return Number(v).toLocaleString('en-US'); };
@@ -39,10 +41,10 @@
                 }
             },
             scales: {
-                x: { grid: { display: false }, border: { color: '#cbd5e1' }, ticks: { color: MUTED, maxRotation: 0, autoSkip: true, autoSkipPadding: 18 } },
+                x: { grid: { display: false }, border: {}, ticks: { maxRotation: 0, autoSkip: true, autoSkipPadding: 18 } },
                 y: {
-                    beginAtZero: true, suggestedMax: emptyMax, border: { display: false }, grid: { color: GRID },
-                    ticks: { color: MUTED, maxTicksLimit: 5, precision: whole ? 0 : undefined, callback: function (v) { return whole ? count(v) : '$' + Number(v).toLocaleString('en-US'); } }
+                    beginAtZero: true, suggestedMax: emptyMax, border: { display: false }, grid: {},
+                    ticks: { maxTicksLimit: 5, precision: whole ? 0 : undefined, callback: function (v) { return whole ? count(v) : '$' + Number(v).toLocaleString('en-US'); } }
                 }
             }
         };
@@ -51,14 +53,29 @@
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
     var revenue = new Chart(byId('revenueChart'), {
         type: 'line', plugins: [crosshair],
-        data: { labels: [], datasets: [{ data: [], borderColor: BLUE, borderWidth: 2, backgroundColor: 'rgba(37, 99, 235, .1)', fill: true, tension: 0, borderJoinStyle: 'round', pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: BLUE, pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2 }] },
+        data: { labels: [], datasets: [{ data: [], borderWidth: 2, fill: true, tension: 0, borderJoinStyle: 'round', pointRadius: 0, pointHoverRadius: 5, pointHoverBorderWidth: 2 }] },
         options: options(money, false, 10)
     });
     var orders = new Chart(byId('ordersChart'), {
         type: 'bar',
-        data: { labels: [], datasets: [{ data: [], backgroundColor: BLUE, hoverBackgroundColor: '#1d4ed8', maxBarThickness: 24, borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom' }] },
-        options: options(function (v) { return count(v) + (v === 1 ? ' order' : ' orders'); }, true, 4)
+        data: { labels: [], datasets: [{ data: [], maxBarThickness: 24, borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom' }] },
+        options: options(function (v) { return t(count(v) + (v === 1 ? ' order' : ' orders')); }, true, 4)
     });
+
+    // Colours come from the page's theme, so the charts follow the dark mode button.
+    function paint() {
+        var blue = color('chart');
+        Object.assign(revenue.data.datasets[0], { borderColor: blue, backgroundColor: blue + '1a', pointHoverBackgroundColor: blue, pointHoverBorderColor: color('surface') });
+        Object.assign(orders.data.datasets[0], { backgroundColor: blue, hoverBackgroundColor: blue });
+        [revenue, orders].forEach(function (chart) {
+            var scales = chart.options.scales;
+            scales.x.border.color = color('border-strong');
+            scales.x.ticks.color = scales.y.ticks.color = color('muted');
+            scales.y.grid.color = color('border');
+            chart.update('none');
+        });
+    }
+    document.addEventListener('edhaq:theme', paint);
 
     function show(range) {
         var list = rows(range);
@@ -87,5 +104,6 @@
     document.querySelectorAll('[data-range]').forEach(function (b) {
         b.addEventListener('click', function () { show(b.dataset.range); });
     });
+    paint();
     show('30');
 })();

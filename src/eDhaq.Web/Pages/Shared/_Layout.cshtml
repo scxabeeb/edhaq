@@ -16,8 +16,18 @@
     <link rel="stylesheet" href="~/eDhaq.Web.styles.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
     <script>
-        // Before first paint, so a collapsed menu does not flash open on every page.
-        try { if (localStorage.getItem('edhaq.menu') === 'icons') document.documentElement.classList.add('menu-icons'); } catch (e) { }
+        // Before first paint, so the saved menu, theme and language do not flash.
+        (function (root) {
+            try {
+                if (localStorage.getItem('edhaq.menu') === 'icons') root.classList.add('menu-icons');
+                if (localStorage.getItem('edhaq.theme') === 'dark') root.setAttribute('data-bs-theme', 'dark');
+                if (localStorage.getItem('edhaq.lang') === 'so') {
+                    root.lang = 'so';
+                    root.classList.add('lang-wait');
+                    setTimeout(function () { root.classList.remove('lang-wait'); }, 2500);
+                }
+            } catch (e) { }
+        })(document.documentElement);
     </script>
 </head>
 <body>
@@ -297,8 +307,9 @@
                             </nav>
                         }
                     </div>
-                    <div class="d-flex align-items-center gap-3">
+                    <div class="top-actions">
                         @await RenderSectionAsync("HeaderActions", required: false)
+                        <partial name="_Preferences" />
                         <partial name="_LoginPartial" />
                     </div>
                 </div>
@@ -329,6 +340,8 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script src="~/lang/so.js" asp-append-version="true"></script>
+    <script src="~/js/preferences.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
