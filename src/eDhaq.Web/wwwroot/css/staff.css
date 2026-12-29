@@ -169,11 +169,30 @@ a.staff-flow-row:hover { background: var(--edhaq-fill); text-decoration: none; }
 .nav-link.active .nav-count { background: rgba(255, 255, 255, .25); }
 [hidden] { display: none !important; }
 
-@media (max-width: 1250px) and (min-width: 992px) {
-  .staff-flow { gap: .6rem; }
-  .staff-flow-card { padding: .7rem .8rem; }
-  .staff-stages a { padding: .3rem .45rem; font-size: .75rem; }
+/* Small laptops and tablets: tighter spacing so every column and button fits. */
+@media (max-width: 1320px) and (min-width: 992px) {
+  .app-shell:has(.staff-shell) .sidebar { width: 216px; flex-basis: 216px; padding-inline: .6rem; }
+  .app-shell:has(.staff-shell) .main-content { padding: .75rem; }
+  .staff-flow { gap: .6rem; grid-template-columns: minmax(0, .7fr) minmax(0, .85fr) minmax(0, 2.2fr) minmax(0, 1.35fr); }
+  .staff-flow-card { padding: .7rem .75rem; }
+  .staff-flow-row { font-size: .8rem; }
+  .staff-stages { gap: .3rem; }
+  .staff-stages a { padding: .3rem .4rem; font-size: .72rem; }
+  .staff-table { font-size: .8rem; }
+  .staff-table > thead th { padding: .5rem .45rem; font-size: .74rem; }
+  .staff-table > tbody > tr > td { padding: .5rem .45rem; }
+  .staff-table .sub, .staff-table .staff-meta { font-size: .74rem; }
+  .staff-table .staff-pill { font-size: .72rem; padding: .15rem .4rem; }
+  .staff-table .btn { font-size: .75rem; padding: .25rem .5rem; }
+  .staff-table .text-nowrap { white-space: normal !important; }
+  .staff-table .actions { white-space: normal; }
+  .staff-table .actions .btn { margin: .1rem 0; }
+  .staff-toolbar .form-control { width: 190px; }
+  .staff-toolbar .form-select { width: 145px; }
+  .staff-field { grid-template-columns: 5.6rem minmax(0, 1fr) 4.6rem; }
+  .staff-card { font-size: .76rem; }
 }
+
 @media (min-width: 1900px) {
   .staff-board { grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
 }
