@@ -77,7 +77,8 @@ public class PlacedModel : PageModel
         }
 
         Orders = await query
-            .OrderByDescending(x => x.CreatedAt)
+            .OrderByDescending(x => x.Status == OrderStatus.OrderPlaced) // new bookings first
+            .ThenByDescending(x => x.CreatedAt)
             .ToListAsync();
     }
 }

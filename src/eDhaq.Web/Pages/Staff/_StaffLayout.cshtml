@@ -1,0 +1,37 @@
+@{
+    Layout = "_Layout";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/staff.css" asp-append-version="true" />
+}
+@section HeaderActions {
+    <div class="staff-bell dropdown">
+        <button class="staff-icon-btn" id="staffSound" type="button" aria-pressed="true" title="Alert sound on">
+            <i class="bi bi-volume-up"></i>
+        </button>
+        <button class="staff-icon-btn" id="staffBell" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications">
+            <i class="bi bi-bell"></i>
+            <span class="staff-bell-count" id="staffBellCount" hidden>0</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end staff-bell-menu" aria-labelledby="staffBell">
+            <div class="staff-bell-head">
+                <strong>Notifications</strong>
+                <button class="btn btn-link btn-sm p-0" id="staffMarkRead" type="button">Mark all read</button>
+            </div>
+            <div class="staff-feed" id="staffBellList"><p class="staff-empty">Loading…</p></div>
+        </div>
+    </div>
+}
+
+<div class="staff-shell" id="staffShell" data-feed-url="@Url.Page("/Staff/Feed")">
+    <button class="staff-refresh" id="staffRefresh" type="button" hidden>
+        <i class="bi bi-arrow-clockwise"></i> New activity. Refresh list
+    </button>
+    @RenderBody()
+</div>
+<div class="staff-toasts" id="staffToasts" role="status" aria-live="polite"></div>
+
+@section Scripts {
+    <script src="~/js/staff.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+}

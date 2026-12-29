@@ -34,6 +34,7 @@ public class IndexModel : PageModel
     {
         var statuses = new[]
         {
+            OrderStatus.ClothesPickedUp,
             OrderStatus.LaundryReceived,
             OrderStatus.Sorting,
             OrderStatus.Washing,
@@ -68,14 +69,22 @@ public class IndexModel : PageModel
             return RedirectToPage();
         }
 
-        await _orderService.UpdateStatusAsync(new UpdateOrderStatusDto
+        var updated = await _orderService.UpdateStatusAsync(new UpdateOrderStatusDto
         {
             OrderId = OrderId,
             Status = next.Value,
             Note = "Advanced from staff board"
         }, User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, User.Identity?.Name);
 
-        TempData["SuccessMessage"] = "Order moved to next stage.";
+        if (updated)
+        {
+            TempData["SuccessMessage"] = $"Order moved to {StaffUi.Label(next.Value)}.";
+        }
+        else
+        {
+            TempData["ErrorMessage"] = "Could not move this order. It may already be in a different stage.";
+        }
+
         return RedirectToPage();
     }
 
@@ -83,12 +92,15 @@ public class IndexModel : PageModel
     {
         return status switch
         {
+            OrderStatus.ClothesPickedUp => OrderStatus.LaundryReceived,
             OrderStatus.LaundryReceived => OrderStatus.Sorting,
             OrderStatus.Sorting => OrderStatus.Washing,
             OrderStatus.Washing => OrderStatus.Drying,
+            OrderStatus.DryCleaning => OrderStatus.Drying,
             OrderStatus.Drying => OrderStatus.Ironing,
             OrderStatus.Ironing => OrderStatus.Folding,
             OrderStatus.Folding => OrderStatus.Packaging,
+            OrderStatus.Packaging => OrderStatus.ReadyForDelivery,
             // ReadyForDelivery has no next stage on the board: a delivery
             // driver must be assigned from the Intake & Processing screen.
             _ => null

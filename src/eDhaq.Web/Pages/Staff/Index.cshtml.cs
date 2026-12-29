@@ -1,3 +1,4 @@
+using eDhaq.Models.Entities;
 using eDhaq.Models.Enums;
 using eDhaq.Repositories.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -34,6 +35,12 @@ public class IndexModel : PageModel
     public int AwaitingIntake { get; private set; }
     public int InProcessing { get; private set; }
     public int ReadyForDelivery { get; private set; }
+    public int NewBookings { get; private set; }
+    public int PickupsPending { get; private set; }
+    public int DeliveriesPending { get; private set; }
+    public int DeliveriesCompletedToday { get; private set; }
+    public decimal CollectedToday { get; private set; }
+    public List<Order> NewOrders { get; private set; } = [];
     public Dictionary<OrderStatus, int> WorkflowStages { get; private set; } = [];
 
     public async Task OnGetAsync()
@@ -46,7 +53,9 @@ public class IndexModel : PageModel
             .ToArray();
 
         var counts = await _db.Orders
-            .Where(x => statuses.Contains(x.Status) || x.Status == OrderStatus.ClothesPickedUp)
+            .Where(x => statuses.Contains(x.Status)
+                || x.Status == OrderStatus.ClothesPickedUp
+                || x.Status == OrderStatus.OrderPlaced)
             .GroupBy(x => x.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Status, x => x.Count);
@@ -54,6 +63,33 @@ public class IndexModel : PageModel
         AwaitingIntake = counts.GetValueOrDefault(OrderStatus.ClothesPickedUp);
         InProcessing = ProcessingStages.Sum(s => counts.GetValueOrDefault(s));
         ReadyForDelivery = counts.GetValueOrDefault(OrderStatus.ReadyForDelivery);
+
+        NewBookings = counts.GetValueOrDefault(OrderStatus.OrderPlaced);
+
+        var active = await _db.DriverAssignments
+            .Where(x => (x.Status == DriverJobAction.Pending || x.Status == DriverJobAction.Accepted)
+                        && x.Order.Status != OrderStatus.Cancelled)
+            .GroupBy(x => x.IsPickup)
+            .Select(g => new { IsPickup = g.Key, Count = g.Count() })
+            .ToListAsync();
+        PickupsPending = active.FirstOrDefault(x => x.IsPickup)?.Count ?? 0;
+        DeliveriesPending = active.FirstOrDefault(x => !x.IsPickup)?.Count ?? 0;
+
+        // "Today" follows the laundry's local day (Somalia, UTC+3); timestamps are stored in UTC.
+        var today = DateTime.UtcNow.AddHours(3).Date.AddHours(-3);
+        DeliveriesCompletedToday = await _db.DriverAssignments
+            .CountAsync(x => !x.IsPickup && x.Status == DriverJobAction.Completed && x.CompletedAt >= today);
+        CollectedToday = await _db.Payments
+            .Where(x => x.Status == PaymentStatus.Paid && x.PaidAt >= today)
+            .SumAsync(x => x.Amount);
+
+        NewOrders = await _db.Orders
+            .Where(x => x.Status == OrderStatus.OrderPlaced)
+            .Include(x => x.Customer).ThenInclude(x => x.User)
+            .Include(x => x.Items)
+            .OrderByDescending(x => x.CreatedAt)
+            .Take(30)
+            .ToListAsync();
 
         WorkflowStages = statuses.ToDictionary(s => s, s => counts.GetValueOrDefault(s));
     }

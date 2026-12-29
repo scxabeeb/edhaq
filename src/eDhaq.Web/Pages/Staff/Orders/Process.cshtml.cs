@@ -160,7 +160,8 @@ public class ProcessModel : PageModel
             OrderStatus.Ironing,
             OrderStatus.Folding,
             OrderStatus.Packaging,
-            OrderStatus.ReadyForDelivery
+            OrderStatus.ReadyForDelivery,
+            OrderStatus.OutForDelivery
         };
 
         var query = _db.Orders
@@ -187,7 +188,8 @@ public class ProcessModel : PageModel
         TotalCount = await query.CountAsync();
 
         Orders = await query
-            .OrderByDescending(x => x.CreatedAt)
+            .OrderByDescending(x => x.Status == OrderStatus.OrderPlaced) // new bookings first
+            .ThenByDescending(x => x.CreatedAt)
             .Skip((PageNumber - 1) * PageSize)
             .Take(PageSize)
             .ToListAsync();

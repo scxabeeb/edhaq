@@ -1,149 +1,69 @@
 @page
 @model eDhaq.Web.Pages.Staff.Orders.PlacedModel
 @using eDhaq.Models.Enums
-@using eDhaq.Models.Entities
 @{
-    ViewData["Title"] = "Placed Orders";
-
-    string StageBadge(OrderStatus s) => s switch
-    {
-        OrderStatus.OrderPlaced => "text-bg-warning",
-        OrderStatus.PickupScheduled => "text-bg-info",
-        OrderStatus.DriverAssigned => "text-bg-primary",
-        OrderStatus.DriverOnTheWay => "text-bg-primary",
-        OrderStatus.ClothesPickedUp => "text-bg-success",
-        _ => "text-bg-light"
-    };
+    ViewData["Title"] = "New Bookings";
+    var stages = new[] { OrderStatus.OrderPlaced, OrderStatus.PickupScheduled, OrderStatus.DriverAssigned, OrderStatus.DriverOnTheWay, OrderStatus.ClothesPickedUp };
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2 class="page-title mb-1">Placed Orders</h2>
-        <p class="text-muted mb-0">New customer orders awaiting pickup scheduling and intake.</p>
+<div class="staff-page" data-live>
+    <div class="staff-stats">
+        <div class="staff-stat @(Model.PlacedCount > 0 ? "is-alert" : null)"><span>New bookings</span><strong>@Model.PlacedCount</strong></div>
+        <div class="staff-stat"><span>Pickup in progress</span><strong>@Model.ScheduledCount</strong></div>
+        <div class="staff-stat"><span>Driver assigned</span><strong>@Model.DriverAssignedCount</strong></div>
+        <div class="staff-stat"><span>Picked up</span><strong>@Model.PickedUpCount</strong></div>
     </div>
-    <div class="d-flex gap-2">
-        <a class="btn btn-outline-dark" asp-page="/Staff/Orders/Pickup">Pickup List</a>
-        <a class="btn btn-outline-dark" asp-page="/Staff/Orders/Delivery">Delivery List</a>
-        <a class="btn btn-edhaq" asp-page="/Staff/Orders/Process">Intake & Processing</a>
-    </div>
-</div>
 
-<div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-        <div class="metric-card">
-            <span>Order Placed</span>
-            <h4>@Model.PlacedCount</h4>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="metric-card">
-            <span>Pickup Scheduled</span>
-            <h4>@Model.ScheduledCount</h4>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="metric-card">
-            <span>Driver Assigned</span>
-            <h4>@Model.DriverAssignedCount</h4>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="metric-card">
-            <span>Clothes Picked Up</span>
-            <h4>@Model.PickedUpCount</h4>
-        </div>
-    </div>
-</div>
-
-<div class="card border-0 shadow-sm">
-    <div class="card-body">
-        <form method="get" class="row g-2 mb-3">
-            <div class="col-md-6">
-                <input asp-for="Search" class="form-control" placeholder="Search order/customer/email" />
-            </div>
-            <div class="col-md-3">
-                <select asp-for="StatusFilter" class="form-select" asp-items="Html.GetEnumSelectList<OrderStatus>()">
-                    <option value="">All Stages</option>
+    <section class="staff-panel">
+        <div class="staff-panel-head">
+            <h2>Bookings before intake</h2>
+            <form method="get" class="staff-toolbar">
+                <input name="Search" value="@Model.Search" class="form-control form-control-sm" placeholder="Order, customer or email" aria-label="Search" />
+                <select name="StatusFilter" class="form-select form-select-sm" aria-label="Stage">
+                    <option value="">All stages</option>
+                    @foreach (var s in stages)
+                    {
+                        <option value="@s" selected="@(Model.StatusFilter == s)">@StaffUi.Label(s)</option>
+                    }
                 </select>
-            </div>
-            <div class="col-md-3 d-grid">
-                <button class="btn btn-outline-dark" type="submit">Filter</button>
-            </div>
-        </form>
-
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead>
-                <tr>
-                    <th>Order</th>
-                    <th>Customer</th>
-                    <th>Placed At</th>
-                    <th>Pickup Scheduled</th>
-                    <th>Pickup Driver</th>
-                    <th>Status</th>
-                    <th>Items</th>
-                </tr>
-                </thead>
+                <button class="btn btn-sm btn-outline-dark" type="submit">Filter</button>
+            </form>
+        </div>
+        <div class="staff-scroll">
+            <table class="table staff-table">
+                <thead><tr><th>Order</th><th>Customer</th><th>Pickup time</th><th>Pickup driver</th><th>Stage</th><th class="text-end">Total</th><th></th></tr></thead>
                 <tbody>
                 @foreach (var order in Model.Orders)
                 {
-                    var pickup = order.DriverAssignments
-                        .Where(x => x.IsPickup)
-                        .OrderByDescending(x => x.AssignedAt)
-                        .FirstOrDefault();
-
-                    <tr>
-                        <td>
-                            <a asp-page="/Staff/Orders/Process" asp-route-StatusFilter="@order.Status">@order.OrderNumber</a>
-                        </td>
-                        <td>@order.Customer.User.FirstName @order.Customer.User.LastName</td>
-                        <td>@order.CreatedAt.ToString("g")</td>
-                        <td>
-                            @if (order.PickupScheduledAt.Year > 2000)
-                            {
-                                <span>@order.PickupScheduledAt.ToString("g")</span>
-                            }
-                            else
-                            {
-                                <span class="text-muted">Not scheduled</span>
-                            }
-                        </td>
+                    var pickup = order.DriverAssignments.Where(x => x.IsPickup).OrderByDescending(x => x.AssignedAt).FirstOrDefault();
+                    <tr class="@(order.Status == OrderStatus.OrderPlaced ? "is-new" : null)">
+                        <td><span class="num">@order.OrderNumber</span><time class="sub" data-ago data-utc="@StaffUi.UnixMs(order.CreatedAt)">@order.CreatedAt.ToString("d MMM, HH:mm") UTC</time></td>
+                        <td>@order.Customer.User.FirstName @order.Customer.User.LastName<span class="sub">@order.Customer.User.PhoneNumber</span></td>
+                        <td>@StaffUi.Scheduled(order.PickupScheduledAt)</td>
                         <td>
                             @if (pickup?.Driver?.User is not null)
                             {
-                                <span>@pickup.Driver.User.FirstName @pickup.Driver.User.LastName</span>
-                                <span class="badge @BadgeForDriverStatus(pickup.Status)">@pickup.Status</span>
+                                <text>@pickup.Driver.User.FirstName @pickup.Driver.User.LastName</text>
+                                <span class="sub">@pickup.Status</span>
                             }
                             else
                             {
-                                <span class="text-muted small">Not assigned</span>
+                                <span class="staff-meta">Not assigned</span>
                             }
                         </td>
-                        <td><span class="badge @StageBadge(order.Status)">@order.Status</span></td>
-                        <td>
-                            <span class="badge text-bg-light">@order.Items.Count items</span>
+                        <td><span class="staff-pill t-@StaffUi.Tone(order.Status)">@StaffUi.Label(order.Status)</span></td>
+                        <td class="text-end num">$@order.TotalAmount.ToString("N2")</td>
+                        <td class="actions">
+                            <a class="btn btn-sm @(pickup is null ? "btn-edhaq" : "btn-outline-dark")" asp-page="/Staff/Orders/Process" asp-route-Search="@order.OrderNumber">@(pickup is null ? "Assign pickup" : "Manage")</a>
                         </td>
-                    </tr>
-                }
-                @if (!Model.Orders.Any())
-                {
-                    <tr>
-                        <td colspan="7" class="text-center text-muted py-4">No placed orders found.</td>
                     </tr>
                 }
                 </tbody>
             </table>
+            @if (Model.Orders.Count == 0)
+            {
+                <p class="staff-empty">No bookings match this filter.</p>
+            }
         </div>
-    </div>
+    </section>
 </div>
-
-@functions {
-    private static string BadgeForDriverStatus(DriverJobAction s) => s switch
-    {
-        DriverJobAction.Pending => "text-bg-warning",
-        DriverJobAction.Accepted => "text-bg-info",
-        DriverJobAction.Completed => "text-bg-success",
-        DriverJobAction.Rejected => "text-bg-danger",
-        _ => "text-bg-secondary"
-    };
-}

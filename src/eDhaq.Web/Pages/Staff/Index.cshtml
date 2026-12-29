@@ -2,106 +2,76 @@
 @model eDhaq.Web.Pages.Staff.IndexModel
 @using eDhaq.Models.Enums
 @{
-    ViewData["Title"] = "Laundry Staff Dashboard";
-
-    string StageColor(OrderStatus s) => s switch
-    {
-        OrderStatus.ClothesPickedUp => "#6B7280",
-        OrderStatus.LaundryReceived => "#64748B",
-        OrderStatus.Sorting => "#78716C",
-        OrderStatus.Washing => "#9333EA",
-        OrderStatus.DryCleaning => "#A855F7",
-        OrderStatus.Drying => "#C026D3",
-        OrderStatus.Ironing => "#DB2777",
-        OrderStatus.Folding => "#EC4899",
-        OrderStatus.Packaging => "#F472B6",
-        OrderStatus.ReadyForDelivery => "#14A44D",
-        _ => "#6B7280"
-    };
+    ViewData["Title"] = "Laundry Dashboard";
+    var laundry = Model.WorkflowStages.Where(x => x.Key != OrderStatus.ReadyForDelivery);
+    var received = Model.WorkflowStages.GetValueOrDefault(OrderStatus.LaundryReceived);
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2 class="page-title mb-1">Laundry Operations</h2>
-        <p class="text-muted mb-0">Manage incoming loads and progress through processing stages.</p>
-    </div>
-    <a class="btn btn-edhaq" asp-page="/Staff/Orders/Process">Intake & Processing</a>
-</div>
+<div class="staff-page" data-live>
+    <div class="staff-flow">
+        <section class="staff-flow-card is-new @(Model.NewBookings > 0 ? "is-alert" : null)">
+            <h2><i class="bi bi-bag-plus"></i> New</h2>
+            <a class="staff-flow-total" asp-page="/Staff/Orders/Placed" asp-route-StatusFilter="@OrderStatus.OrderPlaced"><strong>@Model.NewBookings</strong> to handle</a>
+            <div class="staff-flow-row"><span>Orders today</span><b>@Model.IncomingOrders</b></div>
+        </section>
 
-<div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-        <div class="metric-card">
-            <span>Incoming Orders Today</span>
-            <h4>@Model.IncomingOrders</h4>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="metric-card">
-            <span>Awaiting Intake</span>
-            <h4>@Model.AwaitingIntake</h4>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="metric-card">
-            <span>In Processing</span>
-            <h4>@Model.InProcessing</h4>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="metric-card">
-            <span>Ready for Delivery</span>
-            <h4>@Model.ReadyForDelivery</h4>
-        </div>
-    </div>
-</div>
+        <section class="staff-flow-card is-pickup">
+            <h2><i class="bi bi-truck"></i> Pickups</h2>
+            <a class="staff-flow-row" asp-page="/Staff/Orders/Pickup"><span>Pending</span><b>@Model.PickupsPending</b></a>
+            <a class="staff-flow-row" asp-page="/Staff/Orders/Process" asp-route-StatusFilter="@OrderStatus.ClothesPickedUp"><span>Collected</span><b>@Model.AwaitingIntake</b></a>
+            <a class="staff-flow-row" asp-page="/Staff/Orders/Process" asp-route-StatusFilter="@OrderStatus.LaundryReceived"><span>Received</span><b>@received</b></a>
+        </section>
 
-<div class="row g-3">
-    <div class="col-lg-7">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <h5 class="card-title">Workflow Stages</h5>
-                <div class="d-flex flex-wrap gap-2 mt-2">
-                    @foreach (var stage in Model.WorkflowStages)
-                    {
-                        <span class="badge text-bg-light px-3 py-2" style="border-left: 4px solid @StageColor(stage.Key)">
-                            @stage.Key <strong>@stage.Value</strong>
-                        </span>
-                    }
-                    @if (!Model.WorkflowStages.Any())
-                    {
-                        <span class="text-muted small">No orders in the processing pipeline.</span>
-                    }
-                </div>
+        <section class="staff-flow-card is-laundry">
+            <h2><i class="bi bi-basket2"></i> Laundry <small>@Model.InProcessing in process</small></h2>
+            <div class="staff-stages">
+                @foreach (var stage in laundry)
+                {
+                    <a class="@(stage.Value > 0 ? "has-orders" : null)" asp-page="/Staff/Orders/Process" asp-route-StatusFilter="@stage.Key"><b>@stage.Value</b><span>@StaffUi.Label(stage.Key)</span></a>
+                }
             </div>
-        </div>
+        </section>
+
+        <section class="staff-flow-card is-delivery">
+            <h2><i class="bi bi-bag-check"></i> Delivery</h2>
+            <a class="staff-flow-row" asp-page="/Staff/Orders/Process" asp-route-StatusFilter="@OrderStatus.ReadyForDelivery"><span>Ready, needs driver</span><b>@Model.ReadyForDelivery</b></a>
+            <a class="staff-flow-row" asp-page="/Staff/Orders/Delivery"><span>Pending</span><b>@Model.DeliveriesPending</b></a>
+            <a class="staff-flow-row" asp-page="/Staff/Orders/Delivery"><span>Completed today</span><b>@Model.DeliveriesCompletedToday</b></a>
+            <a class="staff-flow-row" asp-page="/Staff/Orders/Delivery"><span>Money collected today</span><b>$@Model.CollectedToday.ToString("N2")</b></a>
+        </section>
     </div>
-    <div class="col-lg-5">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <h5 class="card-title">Quick Actions</h5>
-                <div class="list-group list-group-flush mt-2">
-                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" asp-page="/Staff/Orders/Placed">
-                        <span><i class="bi bi-bag-plus me-2 text-muted"></i>Placed Orders</span>
-                        <i class="bi bi-chevron-right"></i>
-                    </a>
-                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" asp-page="/Staff/Orders/Pickup">
-                        <span><i class="bi bi-truck me-2 text-muted"></i>Pickup List</span>
-                        <i class="bi bi-chevron-right"></i>
-                    </a>
-                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" asp-page="/Staff/Orders/Delivery">
-                        <span><i class="bi bi-bag-check me-2 text-muted"></i>Delivery List</span>
-                        <i class="bi bi-chevron-right"></i>
-                    </a>
-                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" asp-page="/Staff/Orders/Process">
-                        <span><i class="bi bi-box-seam me-2 text-muted"></i>Intake & Processing</span>
-                        <i class="bi bi-chevron-right"></i>
-                    </a>
-                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" asp-page="/Staff/Board/Index">
-                        <span><i class="bi bi-columns-gap me-2 text-muted"></i>Kanban Board</span>
-                        <i class="bi bi-chevron-right"></i>
-                    </a>
-                </div>
+
+    <div class="staff-grid">
+        <section class="staff-panel">
+            <div class="staff-panel-head">
+                <h2>New bookings</h2>
+                <a asp-page="/Staff/Orders/Placed">View all</a>
             </div>
-        </div>
+            <div class="staff-scroll">
+                @foreach (var order in Model.NewOrders)
+                {
+                    <div class="staff-booking">
+                        <div class="staff-booking-main">
+                            <strong>@order.OrderNumber</strong> <span class="staff-pill t-new">New</span>
+                            <div>@order.Customer.User.FirstName @order.Customer.User.LastName</div>
+                            <div class="staff-meta">
+                                <time data-ago data-utc="@StaffUi.UnixMs(order.CreatedAt)">@order.CreatedAt.ToString("d MMM, HH:mm") UTC</time>,
+                                @order.Items.Sum(i => i.Quantity) pieces, $@order.TotalAmount.ToString("N2")
+                            </div>
+                        </div>
+                        <a class="btn btn-sm btn-edhaq" asp-page="/Staff/Orders/Process" asp-route-Search="@order.OrderNumber">Assign pickup</a>
+                    </div>
+                }
+                @if (Model.NewOrders.Count == 0)
+                {
+                    <p class="staff-empty">No new bookings. All orders have been handled.</p>
+                }
+            </div>
+        </section>
+
+        <section class="staff-panel">
+            <div class="staff-panel-head"><h2>Recent activity</h2></div>
+            <div class="staff-scroll staff-feed"><p class="staff-empty">Loading…</p></div>
+        </section>
     </div>
 </div>
