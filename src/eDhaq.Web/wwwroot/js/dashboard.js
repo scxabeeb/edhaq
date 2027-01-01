@@ -9,7 +9,7 @@
     var money = function (v) { return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
     var count = function (v) { return Number(v).toLocaleString('en-US'); };
 
-    var clock = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    var clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Mogadishu', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     document.querySelectorAll('.dash time[data-utc]').forEach(function (el) { el.textContent = clock.format(Number(el.dataset.utc)); });
 
     function rows(range) {

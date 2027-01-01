@@ -9,7 +9,7 @@ public class Order
     public int Id { get; set; }
 
     [Required, MaxLength(20)]
-    public string OrderNumber { get; set; } = string.Empty;  // EDQ-2026-000001
+    public string OrderNumber { get; set; } = string.Empty;  // EDQ-202701-0001
 
     public int CustomerId { get; set; }
     public Customer Customer { get; set; } = null!;

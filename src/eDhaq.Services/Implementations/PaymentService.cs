@@ -1,3 +1,4 @@
+using eDhaq.Common.Helpers;
 using eDhaq.Data;
 using eDhaq.Models.Entities;
 using eDhaq.Models.Enums;
@@ -32,12 +33,14 @@ public class PaymentService : IPaymentService
 
         if (from.HasValue)
         {
-            query = query.Where(x => x.CreatedAt >= from.Value);
+            var start = SomaliaTime.DayStartUtc(from.Value);
+            query = query.Where(x => x.CreatedAt >= start);
         }
 
         if (to.HasValue)
         {
-            query = query.Where(x => x.CreatedAt <= to.Value);
+            var end = SomaliaTime.DayEndUtc(to.Value);
+            query = query.Where(x => x.CreatedAt < end);
         }
 
         return await query.OrderByDescending(x => x.CreatedAt).ToListAsync();
@@ -67,7 +70,7 @@ public class PaymentService : IPaymentService
             Amount = order.TotalAmount,
             Method = order.PaymentMethod,
             Status = order.PaymentStatus,
-            TransactionReference = $"TXN-{DateTime.UtcNow:yyyyMMddHHmmss}-{orderId}",
+            TransactionReference = $"TXN-{SomaliaTime.Now:yyyyMMddHHmmss}-{orderId}",
             Currency = "USD",
             CreatedAt = DateTime.UtcNow
         };
@@ -158,7 +161,7 @@ public class PaymentService : IPaymentService
         }
 
         var reference = string.IsNullOrWhiteSpace(transactionReference)
-            ? $"DRV-{order.OrderNumber}-{DateTime.UtcNow:yyyyMMddHHmmss}"
+            ? $"DRV-{order.OrderNumber}-{SomaliaTime.Now:yyyyMMddHHmmss}"
             : transactionReference.Trim();
 
         payment.TransactionReference = reference.Length > 50 ? reference[..50] : reference;

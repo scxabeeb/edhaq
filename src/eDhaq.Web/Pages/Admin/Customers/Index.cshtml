@@ -79,7 +79,7 @@
                 <tr>
                     <td>
                         <div class="fw-semibold">@c.FullName</div>
-                        <div class="text-muted small">Joined @c.JoinedAt.ToString("MMM d, yyyy")</div>
+                        <div class="text-muted small">Joined @c.JoinedAt.ToSomaliaTime().ToString("MMM d, yyyy")</div>
                     </td>
                     <td>
                         <div class="text-muted small">@c.Email</div>
@@ -97,7 +97,7 @@
                         }
                     </td>
                     <td class="fw-semibold">@FormatMoney(c.TotalSpent)</td>
-                    <td class="text-muted small">@(c.LastOrderAt?.ToString("MMM d, yyyy") ?? "—")</td>
+                    <td class="text-muted small">@(c.LastOrderAt?.ToSomaliaTime().ToString("MMM d, yyyy") ?? "—")</td>
                     <td>
                         @if (c.IsActive)
                         {

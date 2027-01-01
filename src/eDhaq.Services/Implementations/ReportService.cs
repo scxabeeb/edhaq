@@ -34,10 +34,10 @@ public class ReportService : IReportService
                 {
                     foreach (var row in data)
                     {
-                        col.Item().Text($"{row.OrderNumber} | {row.CustomerName} | {row.Status} | {Money.Format(row.TotalAmount)} | {row.CreatedAt:yyyy-MM-dd}");
+                        col.Item().Text($"{row.OrderNumber} | {row.CustomerName} | {row.Status} | {Money.Format(row.TotalAmount)} | {row.CreatedAt.ToSomaliaTime():yyyy-MM-dd}");
                     }
                 });
-                page.Footer().AlignCenter().Text($"Generated on {DateTime.UtcNow:u}");
+                page.Footer().AlignCenter().Text($"Generated on {SomaliaTime.Now:yyyy-MM-dd HH:mm}");
             });
         }).GeneratePdf();
     }
@@ -61,7 +61,7 @@ public class ReportService : IReportService
             ws.Cell(row, 2).Value = item.CustomerName;
             ws.Cell(row, 3).Value = item.Status;
             ws.Cell(row, 4).Value = item.TotalAmount;
-            ws.Cell(row, 5).Value = item.CreatedAt;
+            ws.Cell(row, 5).Value = item.CreatedAt.ToSomaliaTime();
             row++;
         }
 
@@ -80,7 +80,7 @@ public class ReportService : IReportService
 
         foreach (var item in data)
         {
-            sb.AppendLine($"{item.OrderNumber},{Escape(item.CustomerName)},{item.Status},{item.TotalAmount},{item.CreatedAt:yyyy-MM-dd HH:mm:ss}");
+            sb.AppendLine($"{item.OrderNumber},{Escape(item.CustomerName)},{item.Status},{item.TotalAmount},{item.CreatedAt.ToSomaliaTime():yyyy-MM-dd HH:mm:ss}");
         }
 
         return sb.ToString();
@@ -105,12 +105,14 @@ public class ReportService : IReportService
 
         if (from.HasValue)
         {
-            q = q.Where(x => x.CreatedAt >= from.Value);
+            var start = SomaliaTime.DayStartUtc(from.Value);
+            q = q.Where(x => x.CreatedAt >= start);
         }
 
         if (to.HasValue)
         {
-            q = q.Where(x => x.CreatedAt <= to.Value);
+            var end = SomaliaTime.DayEndUtc(to.Value);
+            q = q.Where(x => x.CreatedAt < end);
         }
 
         return await q.OrderByDescending(x => x.CreatedAt)

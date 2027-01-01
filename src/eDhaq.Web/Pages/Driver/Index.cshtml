@@ -85,7 +85,7 @@
                                     </span>
                                 </td>
                                 <td>@task.Status</td>
-                                <td>@task.AssignedAt.ToString("dd MMM HH:mm")</td>
+                                <td>@task.AssignedAt.ToSomaliaTime().ToString("dd MMM HH:mm")</td>
                                 <td class="d-flex gap-1 flex-wrap">
                                     @if (Model.CanStartTrip(task))
                                     {

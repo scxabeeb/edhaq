@@ -122,7 +122,7 @@
                         <tr>
                             <td><a class="fw-bold" asp-page="/Admin/Orders/Index" asp-route-Search="@o.OrderNumber">@o.OrderNumber</a></td>
                             <td>@o.Customer</td>
-                            <td><time data-utc="@StaffUi.UnixMs(o.CreatedAt)">@o.CreatedAt.ToString("d MMM, HH:mm") UTC</time></td>
+                            <td><time data-utc="@StaffUi.UnixMs(o.CreatedAt)">@o.CreatedAt.ToSomaliaTime().ToString("d MMM, HH:mm")</time></td>
                             <td><span class="dash-dot t-@StaffUi.Tone(o.Status)"></span>@StaffUi.Label(o.Status)</td>
                             <td class="text-end">$@o.Total.ToString("N2")<span class="dash-paid">@(o.IsPaid ? "Paid" : "Not paid")</span></td>
                         </tr>

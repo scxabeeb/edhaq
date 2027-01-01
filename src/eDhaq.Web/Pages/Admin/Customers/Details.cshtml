@@ -47,7 +47,7 @@
                     {
                         <tr>
                             <td class="fw-semibold">@o.OrderNumber</td>
-                            <td class="text-muted small">@o.CreatedAt.ToString("MMM d, yyyy")</td>
+                            <td class="text-muted small">@o.CreatedAt.ToSomaliaTime().ToString("MMM d, yyyy")</td>
                             <td><span class="badge text-bg-light border">@o.Items.Count</span></td>
                             <td class="fw-semibold">@FormatMoney(o.TotalAmount)</td>
                             <td class="text-muted small">@o.PaymentMethod · @o.PaymentStatus</td>
@@ -69,7 +69,7 @@
             <div class="card-body pt-2">
                 <div class="mb-2"><span class="text-muted small">Wallet Balance</span><div class="fw-semibold">@FormatMoney(c.WalletBalance)</div></div>
                 <div class="mb-2"><span class="text-muted small">Referral Code</span><div class="fw-semibold">@(c.ReferralCode ?? "—")</div></div>
-                <div class="mb-2"><span class="text-muted small">Member Since</span><div class="fw-semibold">@c.CreatedAt.ToString("MMM d, yyyy")</div></div>
+                <div class="mb-2"><span class="text-muted small">Member Since</span><div class="fw-semibold">@c.CreatedAt.ToSomaliaTime().ToString("MMM d, yyyy")</div></div>
             </div>
         </div>
         <div class="card border-0 shadow-sm">

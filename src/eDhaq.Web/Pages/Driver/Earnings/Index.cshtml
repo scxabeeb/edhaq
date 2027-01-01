@@ -20,7 +20,7 @@
             {
                 <tr>
                     <td>@item.OrderNumber</td>
-                    <td>@item.Date.ToString("dd MMM yyyy HH:mm")</td>
+                    <td>@item.Date.ToSomaliaTime().ToString("dd MMM yyyy HH:mm")</td>
                     <td>@FormatMoney(item.Amount)</td>
                 </tr>
             }

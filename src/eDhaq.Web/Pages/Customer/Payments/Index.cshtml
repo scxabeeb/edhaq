@@ -78,7 +78,7 @@
                             <td>@p.Method</td>
                             <td><span class="badge-soft badge-soft-@badge">@p.Status</span></td>
                             <td class="text-end fw-semibold">@FormatMoney(p.Amount)</td>
-                            <td class="text-muted small">@((p.PaidAt ?? p.CreatedAt).ToString("dd MMM yyyy HH:mm"))</td>
+                            <td class="text-muted small">@((p.PaidAt ?? p.CreatedAt).ToSomaliaTime().ToString("dd MMM yyyy HH:mm"))</td>
                         </tr>
                     }
                     </tbody>

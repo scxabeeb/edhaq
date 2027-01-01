@@ -1,3 +1,4 @@
+using eDhaq.Common.Helpers;
 using eDhaq.Common.Constants;
 using eDhaq.Common.DTOs;
 using eDhaq.Data;
@@ -621,12 +622,14 @@ public class OrdersController : ApiControllerBase
 
         if (dateFrom.HasValue)
         {
-            query = query.Where(x => x.CreatedAt >= dateFrom.Value);
+            var start = SomaliaTime.ToUtc(dateFrom.Value);
+            query = query.Where(x => x.CreatedAt >= start);
         }
 
         if (dateTo.HasValue)
         {
-            query = query.Where(x => x.CreatedAt <= dateTo.Value);
+            var end = SomaliaTime.ToUtc(dateTo.Value);
+            query = query.Where(x => x.CreatedAt <= end);
         }
 
         var totalCount = await query.CountAsync();

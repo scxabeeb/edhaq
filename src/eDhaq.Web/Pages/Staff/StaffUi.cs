@@ -42,7 +42,7 @@ public static class StaffUi
         _ => "idle"
     };
 
-    /// <summary>Database timestamps are UTC; the browser shows them in the user's own time zone.</summary>
+    /// <summary>Database timestamps are UTC; the browser shows them in Somalia time.</summary>
     public static long UnixMs(DateTime utc)
         => new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
 

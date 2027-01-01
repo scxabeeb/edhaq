@@ -1,3 +1,4 @@
+using eDhaq.Common.Helpers;
 using System.Globalization;
 using eDhaq.Common.ViewModels;
 using eDhaq.Data;
@@ -10,7 +11,7 @@ namespace eDhaq.Services.Implementations;
 public class DashboardService : IDashboardService
 {
     /// <summary>Days and months follow local time in Somalia (UTC+3); timestamps are stored in UTC.</summary>
-    private static readonly TimeSpan LocalOffset = TimeSpan.FromHours(3);
+    private static readonly TimeSpan LocalOffset = SomaliaTime.Offset;
 
     private readonly AppDbContext _db;
 
@@ -29,7 +30,7 @@ public class DashboardService : IDashboardService
 
     public async Task<AdminDashboardViewModel> GetAdminDashboardAsync()
     {
-        var today = (DateTime.UtcNow + LocalOffset).Date;
+        var today = SomaliaTime.Today;
         var firstDay = today.AddDays(-29);
         var firstMonth = new DateTime(today.Year, today.Month, 1).AddMonths(-5);
         var since = (firstDay < firstMonth ? firstDay : firstMonth) - LocalOffset;

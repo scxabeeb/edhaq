@@ -76,8 +76,7 @@ public class OrderService : IOrderService
                 throw new InvalidOperationException($"Customer {customerId} was not found.");
             }
 
-            var sequence = await _uow.Orders.GetNextSequenceNumberAsync();
-            var orderNumber = OrderNumberGenerator.Generate(sequence);
+            var orderNumber = await GenerateNextOrderNumberAsync();
             var order = new Order
             {
                 OrderNumber = orderNumber,
@@ -138,7 +137,7 @@ public class OrderService : IOrderService
                 Amount = order.TotalAmount,
                 Method = order.PaymentMethod,
                 Status = order.PaymentStatus,
-                TransactionReference = $"TXN-{DateTime.UtcNow:yyyyMMddHHmmss}-{orderNumber}",
+                TransactionReference = $"TXN-{SomaliaTime.Now:yyyyMMddHHmmss}-{orderNumber}",
                 Currency = "USD",
                 CreatedAt = DateTime.UtcNow
             });
@@ -319,8 +318,8 @@ public class OrderService : IOrderService
 
     public async Task<string> GenerateNextOrderNumberAsync()
     {
-        var next = await _uow.Orders.GetNextSequenceNumberAsync();
-        return OrderNumberGenerator.Generate(next);
+        var prefix = OrderNumberGenerator.MonthPrefix();
+        return OrderNumberGenerator.Next(prefix, await _uow.Orders.GetLastOrderNumberAsync(prefix));
     }
 
     public async Task<Dictionary<OrderStatus, int>> GetOrderStatusCountsAsync()

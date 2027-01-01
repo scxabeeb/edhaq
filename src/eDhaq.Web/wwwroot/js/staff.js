@@ -22,8 +22,8 @@
     function keys(name) { return load(name) || memory[name]; }
     function setKeys(name, value) { memory[name] = value; save(name, value); }
 
-    // ── Times: stored in UTC, shown in the user's own time zone ──
-    var clock = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    // ── Times: stored in UTC, shown in Somalia time (UTC+3) ──
+    var clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Mogadishu', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     function ago(ms) {
         var min = Math.floor((Date.now() - ms) / 60000);
         if (min < 1) return 'Just now';

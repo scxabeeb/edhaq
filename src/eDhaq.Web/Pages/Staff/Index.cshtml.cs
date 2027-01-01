@@ -1,3 +1,4 @@
+using eDhaq.Common.Helpers;
 using System.Security.Claims;
 using eDhaq.Common.Constants;
 using eDhaq.Common.DTOs;
@@ -116,7 +117,7 @@ public class IndexModel : PageModel
                 && (a.Status == DriverJobAction.Pending || a.Status == DriverJobAction.Accepted)));
 
         // "Today" follows the laundry's local day (Somalia, UTC+3); timestamps are stored in UTC.
-        var today = DateTime.UtcNow.AddHours(3).Date.AddHours(-3);
+        var today = SomaliaTime.TodayStartUtc;
         var deliveredToday = await _db.DriverAssignments
             .CountAsync(x => !x.IsPickup && x.Status == DriverJobAction.Completed && x.CompletedAt >= today);
         var collectedToday = await _db.Payments

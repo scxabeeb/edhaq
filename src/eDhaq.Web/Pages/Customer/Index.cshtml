@@ -47,7 +47,7 @@
                         <td>@order.OrderNumber</td>
                         <td>@order.Status</td>
                         <td>@FormatMoney(order.TotalAmount)</td>
-                        <td>@order.CreatedAt.ToString("dd MMM yyyy")</td>
+                        <td>@order.CreatedAt.ToSomaliaTime().ToString("dd MMM yyyy")</td>
                     </tr>
                 }
                 </tbody>

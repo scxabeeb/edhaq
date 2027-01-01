@@ -90,7 +90,7 @@
                                 <strong>@item.StatusLabel</strong>
                                 <div class="text-muted small">@item.Note</div>
                             </div>
-                            <small>@item.CreatedAt.ToString("dd MMM yyyy HH:mm")</small>
+                            <small>@item.CreatedAt.ToSomaliaTime().ToString("dd MMM yyyy HH:mm")</small>
                         </li>
                     }
                 </ul>
@@ -213,7 +213,7 @@
         left.appendChild(note);
 
         const right = document.createElement('small');
-        right.textContent = new Date(payload.timestamp).toLocaleString();
+        right.textContent = new Date(payload.timestamp).toLocaleString('en-GB', { timeZone: 'Africa/Mogadishu' });
 
         li.appendChild(left);
         li.appendChild(right);
@@ -225,7 +225,7 @@
 
         const lat = Number(payload.latitude);
         const lng = Number(payload.longitude);
-        const updated = new Date(payload.updatedAt).toLocaleString();
+        const updated = new Date(payload.updatedAt).toLocaleString('en-GB', { timeZone: 'Africa/Mogadishu' });
 
         mapMeta.textContent = 'GPS: ' + lat.toFixed(6) + ', ' + lng.toFixed(6) + ' | Updated: ' + updated;
 

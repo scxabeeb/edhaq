@@ -157,7 +157,7 @@
                             }
                             <td>
                                 <button class="staff-open num" type="button" data-bs-toggle="collapse" data-bs-target="#details-@order.Id" aria-expanded="false" title="Show details"><i class="bi bi-chevron-right"></i>@order.OrderNumber</button>
-                                <span class="sub">@order.Items.Sum(i => i.Quantity) pieces, <time data-ago data-utc="@StaffUi.UnixMs(order.CreatedAt)">@order.CreatedAt.ToString("d MMM, HH:mm") UTC</time></span>
+                                <span class="sub">@order.Items.Sum(i => i.Quantity) pieces, <time data-ago data-utc="@StaffUi.UnixMs(order.CreatedAt)">@order.CreatedAt.ToSomaliaTime().ToString("d MMM, HH:mm")</time></span>
                             </td>
                             <td>@order.Customer.User.FirstName @order.Customer.User.LastName<span class="sub">@order.Customer.User.PhoneNumber@(place.Length > 0 ? $", {place}" : null)</span></td>
                             <td>

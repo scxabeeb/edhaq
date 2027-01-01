@@ -1,3 +1,4 @@
+using eDhaq.Common.Helpers;
 using eDhaq.Common.Constants;
 using eDhaq.Common.DTOs;
 using eDhaq.Data;
@@ -108,7 +109,7 @@ public class DashboardController : ApiControllerBase
         var activePickup = activeAssignments.Count(x => x.IsPickup);
         var activeDelivery = activeAssignments.Count(x => !x.IsPickup);
 
-        var today = DateTime.UtcNow.Date;
+        var today = SomaliaTime.TodayStartUtc;
         var todayEarnings = await _db.DriverAssignments
             .Where(x => x.DriverId == driver.Id && x.Status == DriverJobAction.Completed && x.CompletedAt >= today)
             .SumAsync(x => (decimal?)x.Order.TotalAmount) ?? 0;

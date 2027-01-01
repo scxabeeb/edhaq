@@ -1,3 +1,4 @@
+using eDhaq.Common.Helpers;
 using eDhaq.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,18 +29,18 @@ public class IndexModel : PageModel
     public async Task<IActionResult> OnPostExportPdfAsync()
     {
         var file = await _reportService.GenerateOrdersPdfAsync(From, To);
-        return File(file, "application/pdf", $"orders-{DateTime.UtcNow:yyyyMMddHHmmss}.pdf");
+        return File(file, "application/pdf", $"orders-{SomaliaTime.Now:yyyyMMddHHmmss}.pdf");
     }
 
     public async Task<IActionResult> OnPostExportExcelAsync()
     {
         var file = await _reportService.GenerateOrdersExcelAsync(From, To);
-        return File(file, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"orders-{DateTime.UtcNow:yyyyMMddHHmmss}.xlsx");
+        return File(file, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"orders-{SomaliaTime.Now:yyyyMMddHHmmss}.xlsx");
     }
 
     public async Task<IActionResult> OnPostExportCsvAsync()
     {
         var csv = await _reportService.GenerateOrdersCsvAsync(From, To);
-        return File(System.Text.Encoding.UTF8.GetBytes(csv), "text/csv", $"orders-{DateTime.UtcNow:yyyyMMddHHmmss}.csv");
+        return File(System.Text.Encoding.UTF8.GetBytes(csv), "text/csv", $"orders-{SomaliaTime.Now:yyyyMMddHHmmss}.csv");
     }
 }

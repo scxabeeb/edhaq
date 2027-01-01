@@ -619,7 +619,7 @@ window.EDHAQ_SO = {
     "How do I change my name, email or phone number?": "Sideen u beddelaa magacayga, iimaylka ama telefoonka?",
     "Go to Profile → Edit profile in the app. If you change your email, use the new address to sign in next time.": "App-ka ka tag Profile → Edit profile. Haddii aad iimaylka beddesho, marka xigta ku soo gal iimaylka cusub.",
     "Something is wrong with my order.": "Dalabkayga wax baa ka khaldan.",
-    "Contact us by phone, WhatsApp or email with your order number (for example EDQ-2026-000123), and we'll sort it out as quickly as possible.": "Nagala soo xiriir telefoon, WhatsApp ama iimayl adigoo wata lambarka dalabka (tusaale EDQ-2026-000123), sida ugu dhaqsaha badan ayaan u xallinaynaa.",
+    "Contact us by phone, WhatsApp or email with your order number (for example EDQ-202701-0123), and we'll sort it out as quickly as possible.": "Nagala soo xiriir telefoon, WhatsApp ama iimayl adigoo wata lambarka dalabka (tusaale EDQ-202701-0123), sida ugu dhaqsaha badan ayaan u xallinaynaa.",
     "How do I delete my account?": "Sideen akoonkayga u tirtiraa?",
     "Read how we handle your data in our": "Akhri sida aan xogtaada u maamulno",
     "Privacy Policy": "Siyaasadda asturnaanta",

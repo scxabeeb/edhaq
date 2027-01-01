@@ -1,3 +1,4 @@
+using eDhaq.Common.Helpers;
 using eDhaq.Data;
 using eDhaq.Models.Entities;
 using eDhaq.Models.Enums;
@@ -50,7 +51,7 @@ public class OrderRepository : Repository<Order>, IOrderRepository
 
     public async Task<IEnumerable<Order>> GetTodaysOrdersAsync()
     {
-        var today = DateTime.UtcNow.Date;
+        var today = SomaliaTime.TodayStartUtc;
         return await _db.Orders
             .Where(o => o.CreatedAt >= today)
             .Include(o => o.Customer).ThenInclude(c => c.User)
@@ -58,12 +59,17 @@ public class OrderRepository : Repository<Order>, IOrderRepository
             .ToListAsync();
     }
 
-    public async Task<int> GetNextSequenceNumberAsync()
-        => await _db.Orders.CountAsync() + 1;
+    public async Task<string?> GetLastOrderNumberAsync(string prefix)
+        => await _db.Orders
+            .Where(o => o.OrderNumber.StartsWith(prefix))
+            .OrderByDescending(o => o.OrderNumber.Length)
+            .ThenByDescending(o => o.OrderNumber)
+            .Select(o => o.OrderNumber)
+            .FirstOrDefaultAsync();
 
     public async Task<decimal> GetTodaysRevenueAsync()
     {
-        var today = DateTime.UtcNow.Date;
+        var today = SomaliaTime.TodayStartUtc;
         return await _db.Orders
             .Where(o => o.CreatedAt >= today && o.PaymentStatus == PaymentStatus.Paid)
             .SumAsync(o => (decimal?)o.TotalAmount) ?? 0;

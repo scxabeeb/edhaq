@@ -36,7 +36,7 @@
                         </form>
                     </td>
                     <td>@(s.IsPublic ? "Yes" : "No")</td>
-                    <td>@s.UpdatedAt.ToString("dd MMM yyyy HH:mm")</td>
+                    <td>@s.UpdatedAt.ToSomaliaTime().ToString("dd MMM yyyy HH:mm")</td>
                     <td></td>
                 </tr>
             }

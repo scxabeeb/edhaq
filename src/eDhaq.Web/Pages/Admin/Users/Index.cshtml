@@ -115,7 +115,7 @@
                             <span class="badge text-bg-danger"><i class="bi bi-x-circle"></i> Inactive</span>
                         }
                     </td>
-                    <td class="text-muted" style="font-size:.85rem">@user.CreatedAt.ToString("dd MMM yyyy")</td>
+                    <td class="text-muted" style="font-size:.85rem">@user.CreatedAt.ToSomaliaTime().ToString("dd MMM yyyy")</td>
                     <td class="text-end">
                         <div class="d-flex gap-1 justify-content-end">
                             <button class="btn btn-sm btn-outline-primary"

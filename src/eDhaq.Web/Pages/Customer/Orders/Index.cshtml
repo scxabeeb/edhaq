@@ -44,7 +44,7 @@
                             </td>
                             <td>@item.Status</td>
                             <td>@FormatMoney(item.TotalAmount)</td>
-                            <td>@item.CreatedAt.ToString("dd MMM yyyy")</td>
+                            <td>@item.CreatedAt.ToSomaliaTime().ToString("dd MMM yyyy")</td>
                             <td class="d-flex gap-1">
                                 <a class="btn btn-sm btn-outline-dark" asp-page="Invoice" asp-route-orderId="@item.Id">Invoice</a>
                                 <a class="btn btn-sm btn-outline-primary" asp-page="Track" asp-route-orderId="@item.Id">Track</a>

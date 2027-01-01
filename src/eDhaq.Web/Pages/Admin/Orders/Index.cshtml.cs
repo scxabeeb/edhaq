@@ -1,3 +1,4 @@
+using eDhaq.Common.Helpers;
 using eDhaq.Common.Constants;
 using eDhaq.Common.DTOs;
 using eDhaq.Data;
@@ -120,7 +121,7 @@ public class IndexModel : PageModel
 
         if (!string.IsNullOrWhiteSpace(DatePreset))
         {
-            var today = DateTime.UtcNow.Date;
+            var today = SomaliaTime.Today;
             switch (DatePreset)
             {
                 case "today":
@@ -158,12 +159,14 @@ public class IndexModel : PageModel
 
         if (effectiveDateFrom.HasValue)
         {
-            query = query.Where(x => x.CreatedAt >= effectiveDateFrom.Value.Date);
+            var start = SomaliaTime.DayStartUtc(effectiveDateFrom.Value);
+            query = query.Where(x => x.CreatedAt >= start);
         }
 
         if (effectiveDateTo.HasValue)
         {
-            query = query.Where(x => x.CreatedAt <= effectiveDateTo.Value.Date.AddDays(1).AddTicks(-1));
+            var end = SomaliaTime.DayEndUtc(effectiveDateTo.Value);
+            query = query.Where(x => x.CreatedAt < end);
         }
 
         return SortBy switch
@@ -213,11 +216,11 @@ public class IndexModel : PageModel
                 EscapeCsv(email),
                 EscapeCsv(order.Status.ToString()),
                 order.TotalAmount.ToString("0.00"),
-                order.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")));
+                order.CreatedAt.ToSomaliaTime().ToString("yyyy-MM-dd HH:mm:ss")));
         }
 
         var bytes = Encoding.UTF8.GetBytes(sb.ToString());
-        var fileName = $"orders-export-{DateTime.UtcNow:yyyyMMddHHmmss}.csv";
+        var fileName = $"orders-export-{SomaliaTime.Now:yyyyMMddHHmmss}.csv";
         return File(bytes, "text/csv", fileName);
     }
 

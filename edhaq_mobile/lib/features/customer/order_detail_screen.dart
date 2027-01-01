@@ -6,6 +6,7 @@ import '../../core/data/models/order_progress.dart';
 import '../../core/di/injection.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/usecases/order_usecases.dart';
+import '../../core/utils/somalia_time.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final int orderId;
@@ -675,7 +676,7 @@ class _ScheduleRow extends StatelessWidget {
   }
 
   String _format(DateTime date) {
-    final local = date.toLocal();
+    final local = toSomaliaTime(date);
     final hour = local.hour.toString().padLeft(2, '0');
     final minute = local.minute.toString().padLeft(2, '0');
     return '${local.month}/${local.day}/${local.year} $hour:$minute';
@@ -931,7 +932,7 @@ class _TrackingItem extends StatelessWidget {
   }
 
   String _formatDateTime(DateTime date) {
-    final local = date.toLocal();
+    final local = toSomaliaTime(date);
     final hour = local.hour.toString().padLeft(2, '0');
     final minute = local.minute.toString().padLeft(2, '0');
     return '${local.month}/${local.day}/${local.year} $hour:$minute';

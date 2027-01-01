@@ -1,3 +1,4 @@
+using eDhaq.Common.Helpers;
 using eDhaq.Data;
 using eDhaq.Models.Entities;
 using eDhaq.Models.Enums;
@@ -46,7 +47,7 @@ public class IndexModel : PageModel
 
     public async Task OnGetAsync()
     {
-        var today = DateTime.UtcNow.Date;
+        var today = SomaliaTime.Today;
 
         var paymentsQuery = _db.Payments
             .Include(p => p.Order)
@@ -55,9 +56,15 @@ public class IndexModel : PageModel
             .AsQueryable();
 
         if (From.HasValue)
-            paymentsQuery = paymentsQuery.Where(p => p.CreatedAt >= From.Value.Date);
+        {
+            var start = SomaliaTime.DayStartUtc(From.Value);
+            paymentsQuery = paymentsQuery.Where(p => p.CreatedAt >= start);
+        }
         if (To.HasValue)
-            paymentsQuery = paymentsQuery.Where(p => p.CreatedAt <= To.Value.Date.AddDays(1).AddTicks(-1));
+        {
+            var end = SomaliaTime.DayEndUtc(To.Value);
+            paymentsQuery = paymentsQuery.Where(p => p.CreatedAt < end);
+        }
 
         var allPayments = await paymentsQuery.ToListAsync();
         var paidPayments = allPayments.Where(p => p.Status == PaymentStatus.Paid).ToList();
@@ -67,7 +74,7 @@ public class IndexModel : PageModel
 
         TotalRevenue = paidPayments.Sum(p => p.Amount);
         TodaysRevenue = paidPayments
-            .Where(p => p.PaidAt.HasValue && p.PaidAt.Value.Date == today)
+            .Where(p => p.PaidAt.HasValue && p.PaidAt.Value.ToSomaliaTime().Date == today)
             .Sum(p => p.Amount);
         PendingPaymentsTotal = pendingPayments.Sum(p => p.Amount);
         PaidTotal = paidPayments.Sum(p => p.Amount);

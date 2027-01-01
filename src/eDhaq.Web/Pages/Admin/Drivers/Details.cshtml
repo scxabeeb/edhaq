@@ -49,7 +49,7 @@
                             <td class="fw-semibold">@a.Order.OrderNumber</td>
                             <td class="text-muted small">@a.Order.Customer.User.FirstName @a.Order.Customer.User.LastName</td>
                             <td><span class="badge text-bg-light border">@(a.IsPickup ? "Pickup" : "Delivery")</span></td>
-                            <td class="text-muted small">@a.AssignedAt.ToString("MMM d, yyyy HH:mm")</td>
+                            <td class="text-muted small">@a.AssignedAt.ToSomaliaTime().ToString("MMM d, yyyy HH:mm")</td>
                             <td><span class="badge text-bg-@JobBadge(a.Status)">@a.Status</span></td>
                             <td class="text-end">
                                 <div class="d-flex gap-1 justify-content-end">
@@ -92,10 +92,10 @@
                 <div class="mb-2"><span class="text-muted small">License Plate</span><div class="fw-semibold">@(d.LicensePlate ?? "—")</div></div>
                 <div class="mb-2"><span class="text-muted small">Rating</span><div class="fw-semibold">@d.Rating.ToString("0.0") / 5</div></div>
                 <div class="mb-2"><span class="text-muted small">Status</span><div class="fw-semibold">@d.Status</div></div>
-                <div class="mb-2"><span class="text-muted small">Joined</span><div class="fw-semibold">@d.CreatedAt.ToString("MMM d, yyyy")</div></div>
+                <div class="mb-2"><span class="text-muted small">Joined</span><div class="fw-semibold">@d.CreatedAt.ToSomaliaTime().ToString("MMM d, yyyy")</div></div>
                 @if (d.LastLocationUpdate.HasValue)
                 {
-                    <div class="mb-2"><span class="text-muted small">Last Location Update</span><div class="fw-semibold">@d.LastLocationUpdate.Value.ToString("MMM d, HH:mm")</div></div>
+                    <div class="mb-2"><span class="text-muted small">Last Location Update</span><div class="fw-semibold">@d.LastLocationUpdate.Value.ToSomaliaTime().ToString("MMM d, HH:mm")</div></div>
                 }
             </div>
         </div>

@@ -148,7 +148,7 @@
                                 <span class="badge text-bg-@badgeColor">@payment.Status</span>
                             </td>
                             <td class="text-end fw-semibold">@FormatMoney(payment.Amount)</td>
-                            <td class="text-muted small">@payment.CreatedAt.ToString("dd MMM yyyy")</td>
+                            <td class="text-muted small">@payment.CreatedAt.ToSomaliaTime().ToString("dd MMM yyyy")</td>
                             <td class="text-end">
                                 @if (payment.Status == PaymentStatus.Pending)
                                 {

@@ -1,3 +1,4 @@
+using eDhaq.Common.Helpers;
 using eDhaq.Common.DTOs;
 using eDhaq.Data;
 using eDhaq.Web.Extensions;
@@ -29,8 +30,8 @@ public class CreateModel : PageModel
     [BindProperty]
     public CreateOrderDto Input { get; set; } = new()
     {
-        PickupScheduledAt = DateTime.UtcNow.AddHours(2),
-        DeliveryScheduledAt = DateTime.UtcNow.AddDays(1),
+        PickupScheduledAt = SomaliaTime.Now.AddHours(2),
+        DeliveryScheduledAt = SomaliaTime.Now.AddDays(1),
         PaymentMethod = PaymentMethod.Cash,
         Items = [new CreateOrderItemDto { Quantity = 1 }]
     };

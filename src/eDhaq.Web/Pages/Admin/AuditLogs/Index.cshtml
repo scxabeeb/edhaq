@@ -14,7 +14,7 @@
             @foreach (var log in Model.Logs)
             {
                 <tr>
-                    <td>@log.CreatedAt.ToString("dd MMM yyyy HH:mm:ss")</td>
+                    <td>@log.CreatedAt.ToSomaliaTime().ToString("dd MMM yyyy HH:mm:ss")</td>
                     <td>@(log.User?.Email ?? log.UserId ?? "System")</td>
                     <td>@log.Action</td>
                     <td>@log.EntityName</td>

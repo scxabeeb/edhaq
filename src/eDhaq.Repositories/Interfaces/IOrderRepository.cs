@@ -11,7 +11,7 @@ public interface IOrderRepository : IRepository<Order>
     Task<int> GetCustomerOrderCountAsync(int customerId);
     Task<IEnumerable<Order>> GetByStatusAsync(OrderStatus status);
     Task<IEnumerable<Order>> GetTodaysOrdersAsync();
-    Task<int> GetNextSequenceNumberAsync();
+    Task<string?> GetLastOrderNumberAsync(string prefix);
         Task<decimal> GetTodaysRevenueAsync();
     Task<Dictionary<OrderStatus, int>> GetStatusCountsAsync();
     Task<IEnumerable<Order>> GetAllAsync(int page = 1, int pageSize = 20);

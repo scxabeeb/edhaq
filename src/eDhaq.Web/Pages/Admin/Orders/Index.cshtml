@@ -199,7 +199,7 @@
                                 }
                                 @foreach (var activity in Model.GetRecentActivity(order))
                                 {
-                                    <div class="text-muted">@activity.CreatedAt.ToString("dd MMM HH:mm") - @activity.Status @(string.IsNullOrWhiteSpace(activity.Note) ? string.Empty : $"- {activity.Note}")</div>
+                                    <div class="text-muted">@activity.CreatedAt.ToSomaliaTime().ToString("dd MMM HH:mm") - @activity.Status @(string.IsNullOrWhiteSpace(activity.Note) ? string.Empty : $"- {activity.Note}")</div>
                                 }
                             </div>
                         </td>

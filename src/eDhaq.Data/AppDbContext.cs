@@ -2,6 +2,7 @@ using eDhaq.Models.Entities;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace eDhaq.Data;
 
@@ -161,5 +162,23 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionK
         builder.Entity<SubVillage>().HasIndex(sv => new { sv.VillageId, sv.Name }).IsUnique();
 
         // Soft-delete / value conversions (enums stored as ints by default – fine)
+
+        // MySQL drops the time zone. Mark timestamps as UTC when read so the API sends
+        // them with a "Z" and phones convert them correctly. The excluded dates are
+        // typed in by people, in Somalia time.
+        string[] localDates =
+        [
+            nameof(Order.PickupScheduledAt), nameof(Order.DeliveryScheduledAt), nameof(Order.EstimatedCompletionAt),
+            nameof(Coupon.ValidTo), nameof(Customer.DateOfBirth), nameof(Invoice.DueDate)
+        ];
+        var utc = new ValueConverter<DateTime, DateTime>(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        foreach (var property in builder.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
+        {
+            if ((property.ClrType == typeof(DateTime) || property.ClrType == typeof(DateTime?))
+                && !localDates.Contains(property.Name))
+            {
+                property.SetValueConverter(utc);
+            }
+        }
     }
 }
